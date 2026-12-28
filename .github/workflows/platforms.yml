@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     permissions:
       contents: read
       # To find out whether a merged pull request already passed the same checks.
@@ -179,17 +179,9 @@ jobs:
     steps:
       - *checkout
       - *bun
-      - run: swift test --package-path sdks/swift
-      # Compare the requests that the tests captured with the server's schema and with the JavaScript SDK. That needs
-      # 39 packages; the whole workspace has 830.
-      - &conformance
-        run: |
-          bun install --frozen-lockfile --filter @vdymirlabs/pulso --filter @vdymirlabs/pulso-server
-          bun run --filter @vdymirlabs/pulso build
-          bun protocol/conformance/check.mjs "$PULSO_CAPTURE"
-          bun protocol/conformance/parity.mjs "$PULSO_CAPTURE.parity"
+      - run: bash .github/ci/conformance.sh swift test --disable-index-store --package-path sdks/swift
 
-  # The two packages that apps start from. They share nothing with the tests, so they build beside them.
+  # Build both entry points in parallel. CI needs no editor index.
   swift-builds:
     name: sdk (swift builds)
     needs: changes
@@ -199,9 +191,9 @@ jobs:
       - *checkout
       - run: |
           cp examples/generated/Events.swift examples/swiftui/Sources/Demo/
-          swift build --package-path examples/swiftui & sample=$!
+          swift build --disable-index-store --package-path examples/swiftui & sample=$!
           # What an app gets when it adds the repository's address.
-          swift build
+          swift build --disable-index-store
           wait "$sample"
 
   kotlin:
@@ -220,7 +212,7 @@ jobs:
       - run: |
           sdks/kotlin/gradlew -p sdks/kotlin test jar --rerun-tasks
       - *bun
-      - *conformance
+      - run: bash .github/ci/conformance.sh
 
   # The survey UI and the sample need the Android build tools, which the SDK's own tests do not.
   kotlin-android:
@@ -295,7 +287,7 @@ jobs:
             ~/.pub-cache
           key: flutter-${{ steps.flutter.outputs.version }}
       - *bun
-      - *conformance
+      - run: bash .github/ci/conformance.sh
 
   # Builds the sample as an Android app, which also compiles the plugin's Kotlin code.
   flutter-android:
@@ -321,7 +313,6 @@ jobs:
           mkdir -p ~/.gradle/init.d && cp .github/ci/installed-native-tools.gradle ~/.gradle/init.d/
           cp examples/generated/events.dart examples/flutter/lib/
           cd examples/flutter
-          flutter pub get
           flutter create --platforms=android --project-name pulso_demo --org dev.pulso --no-pub .
           flutter build apk --debug --target-platform android-x64
 
@@ -352,7 +343,7 @@ jobs:
           cp examples/generated/SharedEvents.kt sdks/kotlin-multiplatform/src/commonMain/kotlin/
           sdks/kotlin/gradlew -p sdks/kotlin-multiplatform jvmTest --rerun compileKotlinIosArm64 compileKotlinIosSimulatorArm64
       - *bun
-      - *conformance
+      - run: bash .github/ci/conformance.sh
 
   # Required even on documentation-only PRs. A failed prerequisite must never skip this gate.
   verify:
@@ -378,7 +369,7 @@ jobs:
         kmp,
       ]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - name: Require all selected checks to pass
         env:
