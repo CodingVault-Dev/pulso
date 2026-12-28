@@ -112,7 +112,7 @@ Cada miembro cambia su contraseña y cierra sus demás sesiones en **Preferencia
 
 Las cookies de sesión solo se marcan como `Secure` cuando Pulso sabe que la conexión usa HTTPS. Define `PUBLIC_URL=https://…` o haz que tu proxy envíe `X-Forwarded-Proto: https`. Si el proxy también añade `X-Forwarded-For`, pon `TRUST_PROXY=1` para que los límites de inicio de sesión y el registro de actividad vean la dirección de cada cliente en lugar de la del proxy.
 
-Para herramientas y CI, crea tokens de API en **Acceso** en lugar de compartir `ADMIN_TOKEN`: el alcance `read` para el [servidor MCP](/es/docs/reference/mcp/) y el alcance `sourcemaps` para subir source maps, cada uno limitado a las apps que necesita. El secreto se muestra una sola vez y los tokens caducan a los 90 días por defecto. Nunca pongas un token en una app.
+Para herramientas y CI, crea tokens de API en **Acceso** en lugar de compartir `ADMIN_TOKEN`: el alcance `read` para el [servidor MCP](/es/docs/reference/mcp/), el alcance `sourcemaps` para subir source maps y el alcance `ota` para publicar [actualizaciones OTA de Expo](/es/docs/reference/ota/#publica-desde-ci), cada uno limitado a las apps que necesita. El secreto se muestra una sola vez y los tokens caducan a los 90 días por defecto. Nunca pongas un token en una app.
 
 ### Revisa la actividad y las recomendaciones
 
@@ -120,7 +120,7 @@ Los administradores abren **Seguridad**, junto a **Acceso**, para ver recomendac
 
 ## Copias de seguridad
 
-Pulso lo guarda todo en un único archivo SQLite, `/data/pulso.db`, dentro del volumen `pulso-data`. No copies ese archivo a mano con Pulso en marcha: los datos recientes esperan en `pulso.db-wal`, así que la copia puede quedar incompleta o dañada. Pulso hace sus propias copias, que son coherentes aunque esté recibiendo eventos.
+Pulso lo guarda todo en un único archivo SQLite, `/data/pulso.db`, dentro del volumen `pulso-data`, salvo los archivos de las [actualizaciones OTA de Expo](/es/docs/reference/ota/), que están en `/data/ota`. No copies ese archivo a mano con Pulso en marcha: los datos recientes esperan en `pulso.db-wal`, así que la copia puede quedar incompleta o dañada. Pulso hace sus propias copias, que son coherentes aunque esté recibiendo eventos.
 
 ### Programa las copias
 
@@ -141,6 +141,8 @@ Cada copia es una base de datos completa con su hora UTC en el nombre, como `pul
 
 **Lleva las copias a otra máquina.** `/data/backups` está en el mismo volumen que la base, así que sirve tras un error o una mala actualización, pero no si pierdes el disco o el volumen. Monta un directorio de otro disco o sincroniza los archivos con un almacenamiento externo. Si montas uno, el UID 1000 debe poder escribir en él.
 
+Si publicas [actualizaciones OTA de Expo](/es/docs/reference/ota/#en-producción), cada copia guarda también sus archivos en `pulso-ota-files`, dentro del mismo directorio. Esos archivos nunca cambian, así que todas las copias comparten uno solo de cada: una copia nueva solo añade los nuevos, y la rotación borra los que ya no necesita ninguna. **Lleva siempre `pulso-ota-files` junto con los archivos `.db`.** Al sincronizarlos con otro sitio, copia primero la carpeta y después los `.db`, para que cada base encuentre allí sus archivos.
+
 Una copia contiene lo mismo que la base: datos de usuarios, hashes de contraseñas y tokens, y secretos de webhooks. Pulso crea los archivos de forma que solo su usuario pueda leerlos. Mantén las copias externas privadas y cifradas.
 
 ### Haz una copia antes de actualizar
@@ -152,7 +154,7 @@ docker compose exec pulso bun apps/server/src/backup-cli.ts create
 docker compose exec pulso bun apps/server/src/backup-cli.ts list
 ```
 
-Añade `--dir /data/backups` si no has definido `PULSO_BACKUP_DIR`. Estas copias cuentan para `PULSO_BACKUP_KEEP`. Si quieres conservar una más tiempo, cópiala a otro sitio.
+Añade `--dir /data/backups` si no has definido `PULSO_BACKUP_DIR`. Estas copias cuentan para `PULSO_BACKUP_KEEP`. Si quieres conservar una más tiempo, cópiala a otro sitio, con `pulso-ota-files` al lado.
 
 ### Restaura una copia
 
@@ -164,11 +166,13 @@ docker compose run --rm pulso bun apps/server/src/backup-cli.ts restore pulso-20
 docker compose up -d
 ```
 
+También recupera los archivos de actualizaciones OTA que le falten al servidor, desde la carpeta `pulso-ota-files` que está junto a la copia. Nunca borra archivos, así que los más nuevos se quedan para la base sustituida. Si alguno no está en ninguno de los dos sitios, la base se restaura igualmente, con un aviso: pon la carpeta junto a la copia y restaura otra vez, o vuelve a publicar esas actualizaciones. Las copias anteriores a que Pulso incluyera estos archivos funcionan igual.
+
 La base sustituida se queda junto a la nueva como `pulso.db.before-restore-…`. Bórrala cuando hayas comprobado el resultado, porque ocupa espacio y contiene datos personales. Si la base actual está dañada y no se puede leer, añade `--force`.
 
 Restaurar es volver atrás en todo: los miembros y tokens de API que quitaste después de la copia vuelven a funcionar, y los datos de usuarios que borraste reaparecen. Revisa **Acceso** y repite los borrados.
 
-Ensaya una restauración en otra máquina de vez en cuando, y usa `verify ARCHIVO` para comprobar una copia sin restaurarla. Sin Docker, ejecuta los mismos comandos con `bun run --filter @vdymirlabs/pulso-server backup create`, con el mismo `DATABASE_PATH` que el servidor.
+Ensaya una restauración en otra máquina de vez en cuando, y usa `verify ARCHIVO` para comprobar una copia, con sus archivos OTA, sin restaurarla. Sin Docker, ejecuta los mismos comandos con `bun run --filter @vdymirlabs/pulso-server backup create`, con los mismos `DATABASE_PATH` y `PULSO_OTA_DIR` que el servidor.
 
 Conserva el volumen al reemplazar el contenedor.
 

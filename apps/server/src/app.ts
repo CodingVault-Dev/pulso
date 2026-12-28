@@ -12,6 +12,7 @@ import { experimentRoutes } from "./routes/experiments.ts";
 import { feedbackRoutes } from "./routes/feedback.ts";
 import { flagRoutes } from "./routes/flags.ts";
 import { memberRoutes } from "./routes/members.ts";
+import { otaRoutes } from "./routes/ota.ts";
 import { reportRoutes } from "./routes/reports.ts";
 import { sdkRoutes } from "./routes/sdk.ts";
 import { surveyRoutes } from "./routes/surveys.ts";
@@ -38,6 +39,7 @@ const routeGroups = [
   experimentRoutes,
   surveyRoutes,
   systemRoutes,
+  otaRoutes,
 ];
 
 export const createApp = (db: DB, config: Config) => {
@@ -52,5 +54,6 @@ export const createApp = (db: DB, config: Config) => {
   const request = (input: string | URL | Request, init?: RequestInit) =>
     web.handler(input instanceof Request ? input : new Request(new URL(String(input), "http://localhost").href, init));
   const { privacy, audit, alerts, digests } = services;
-  return { layer, fetch: web.handler, request, answer: router.answer, dispose: web.dispose, privacy, audit, alerts, digests };
+  const { routes, answer } = router;
+  return { layer, routes, fetch: web.handler, request, answer, dispose: web.dispose, privacy, audit, alerts, digests };
 };

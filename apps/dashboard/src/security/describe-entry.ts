@@ -14,6 +14,7 @@ const PERMISSIONS: Record<string, string> = {
   read: tr("read", "lectura"),
   write: tr("write", "escritura"),
   sourcemaps: "source maps",
+  ota: tr("publish OTA updates", "publicar actualizaciones OTA"),
   manage: tr("manage apps", "gestionar apps"),
   admin: tr("admin", "administración"),
 };
@@ -176,6 +177,17 @@ export const describeEntry = (entry: AuditEntry, appName: (id: string) => string
             ? tr(`the ELF symbols ${quote(str(d.name) ?? "?")}`, `los símbolos ELF ${quote(str(d.name) ?? "?")}`)
             : tr(`the dSYM ${quote(str(d.name) ?? "?")}`, `el dSYM ${quote(str(d.name) ?? "?")}`);
       return removed ? tr(`Deleted ${what}`, `Borró ${what}`) : tr(`Uploaded ${what}`, `Subió ${what}`);
+    }
+    case "ota.settings":
+      return d.enabled === false
+        ? tr("Turned OTA updates off", "Desactivó las actualizaciones OTA")
+        : tr("Turned OTA updates on", "Activó las actualizaciones OTA");
+    case "ota.publish": {
+      const platforms = Array.isArray(d.platforms) ? list(d.platforms.map(String)) : "?";
+      const where = `${platforms} (${str(d.channel) ?? "?"})`;
+      return d.rollback === true
+        ? tr(`Rolled back the OTA update of ${where}`, `Revirtió la actualización OTA de ${where}`)
+        : tr(`Published an OTA update for ${where}`, `Publicó una actualización OTA para ${where}`);
     }
     case "user.export":
       return tr(`Exported the data of user ${target}`, `Exportó los datos del usuario ${target}`);

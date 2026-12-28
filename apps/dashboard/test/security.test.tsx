@@ -142,6 +142,12 @@ it("explains why backups are missing, failing or old", async () => {
       title: "The last backup failed",
       text: /disk full/,
     },
+    {
+      level: "warn",
+      data: { state: "incomplete", lastAt, error: "2 OTA update files are missing" },
+      title: "The last backup lacks files of OTA updates",
+      text: "Fix this error: 2 OTA update files are missing",
+    },
     { level: "warn", data: { state: "stale", lastAt, error: null }, title: /too old/, text: /last good backup is from .*2026/ },
   ] as const;
   for (const { level, data, title, text } of cases) {
@@ -214,6 +220,12 @@ it.each<[string, AuditEntry["details"], string]>([
   ],
   ["survey.start", { name: "NPS", status: "active", previousStatus: "draft" }, "Started survey “NPS”"],
   ["survey.stop", { name: "NPS", status: "stopped", previousStatus: "active" }, "Stopped survey “NPS”"],
+  ["ota.settings", { enabled: true, keyId: "main" }, "Turned OTA updates on"],
+  [
+    "ota.publish",
+    { channel: "production", platforms: ["ios", "android"], rollback: false },
+    "Published an OTA update for ios and android (production)",
+  ],
   ["alert.create", rule, "Created alert rule “Crashes”: sent to slack and ops"],
   ["alert.update", { ...rule, enabled: false }, "Changed alert rule “Crashes”: paused, sent to slack and ops"],
   ["alert.delete", { kind: "new_issue", name: "Crashes" }, "Deleted alert rule “Crashes”"],
