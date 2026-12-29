@@ -49,6 +49,7 @@ import { createReleaseComparison } from "./release-comparison.ts";
 import { createReleaseHealth } from "./release-health.ts";
 import { createReleaseReader } from "./release-reader.ts";
 import { createReleaseRecommendations } from "./release-recommendation.ts";
+import { createRemoteConfig } from "./remote-config.ts";
 import { createReports } from "./reports.ts";
 import { createRevenueCat } from "./revenuecat.ts";
 import { createServiceAlerts } from "./service-alerts.ts";
@@ -159,6 +160,7 @@ export const createServices = (db: DB, config: Config) => {
     flag: (appId, key) => loadFlags(appId).find((f) => f.key === key) ?? null,
   });
   const surveys = createSurveys(db, { now });
+  const remoteConfig = createRemoteConfig(db, { now, audit });
   const trackingPlan = createTrackingPlan(db, { now });
   const access = createAccess(db, config.adminToken, now);
   const system = createSystem(db, now);
@@ -332,6 +334,7 @@ export const createServices = (db: DB, config: Config) => {
     appByKey,
     appById,
     loadFlags,
+    remoteConfig,
   };
 };
 
