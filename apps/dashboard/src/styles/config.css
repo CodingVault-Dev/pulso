@@ -1,0 +1,146 @@
+/* Remote Config: draft rows, diffs and key lists. */
+
+.config-draft {
+  min-width: 0;
+  padding: 20px 24px 24px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-3);
+  background: var(--raised);
+}
+.config-draft > .set-fields {
+  gap: 0;
+}
+.config-key {
+  min-width: 0;
+  padding-block: 16px;
+  border-top: 1px solid var(--rule-soft);
+}
+.config-key:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+.config-key > legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 4px;
+}
+.config-key > legend code {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.config-type {
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.config-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--r-1);
+  background: var(--accent-wash);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 560;
+}
+.config-chip.muted {
+  background: var(--well);
+  color: var(--ink-2);
+}
+.config-desc {
+  margin-bottom: 10px;
+}
+.config-key-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px 32px;
+  align-items: start;
+  padding-top: 8px;
+}
+.config-active {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.config-key-fields {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.config-value {
+  max-width: 560px;
+}
+.config-value textarea.config-json {
+  width: 100%;
+  min-height: 92px;
+  font: 400 12.5px/18px var(--mono);
+}
+.config-value input[type="number"] {
+  max-width: 180px;
+}
+.config-enabled {
+  max-width: 560px;
+}
+.config-enabled small {
+  display: block;
+  color: var(--ink-2);
+  line-height: 18px;
+}
+.config-reset {
+  justify-self: start;
+}
+.config-publish {
+  display: grid;
+  gap: 12px;
+}
+.config-publish .field {
+  max-width: 560px;
+}
+.config-publish .set-acts {
+  gap: 8px 12px;
+}
+.config-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.config-conflict p {
+  flex: 1 1 280px;
+}
+.config-diff-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-left: 14px;
+  border-left: 2px solid var(--rule);
+  min-width: 0;
+}
+.config-version {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .config-draft {
+    padding: 16px;
+    margin-inline: -4px;
+  }
+  .config-key-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .config-diff-panel {
+    padding-left: 10px;
+  }
+}
