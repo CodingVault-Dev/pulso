@@ -1,0 +1,6 @@
+{
+  "key": "max_upload_mb",
+  "type": "number",
+  "defaultValue": 10,
+  "description": "Largest upload in MB"
+}

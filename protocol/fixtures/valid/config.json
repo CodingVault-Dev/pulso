@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "values": {
+    "paywall_title": { "type": "string", "value": "Pro" },
+    "limit": { "type": "number", "value": 10 },
+    "features": { "type": "json", "value": { "a": [1, true, null] } }
+  }
+}

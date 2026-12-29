@@ -1,5 +1,9 @@
 # Protocol changelog
 
+## Unreleased
+
+Added app-scoped Remote Config with typed values, immutable published versions, environment keys and rollback. Existing feature flags and experiment contracts are unchanged.
+
 ## 1.25.0
 
 Documented what happens when the server runs out of disk ([README](README.md#a-full-disk)). `/v1/ingest`, `/v1/feedback` and `/v1/surveys/responses` may answer 503 with `Retry-After` before they read the body, and clients keep their queue as they already did. `/v1/traces` and `/v1/logs` stop earlier, with the new refusals `disk_full` and `unavailable` and the new rejection `disk_full` for logs under `error`. `GET /backend-telemetry` also has `telemetry`, with what is wrong with the file of the spans and logs, and the routes that read them answer 503 with `problem` while it cannot be read. `GET /health?background=1` also has `disk`. The SDK health has at most 200 rows per app and the rest together as `others`, and the reports of releases have at most 20 platforms and `omittedPlatforms`. No SDK change, and answers without those cases stay the same.
