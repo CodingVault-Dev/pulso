@@ -18,7 +18,7 @@ The host schedules flushing and retries. The queue holds the latest 1,000 events
 
 ## Remote Config
 
-Remote Config is opt-in: pass `PulsoModule.CONFIG`, a `pck_…` app/environment key, and (optionally) typed JSON defaults. Supply `configFetch` as the host's GET adapter; it receives the `/v1/config` URL and request headers and must return status, body, and ETag, including 304. It is called at startup and when `foreground()` or `refreshConfig()` is called. The cache is stored in the client's existing persisted state under a hash of endpoint, app key, and config key. Invalid keys or an omitted module make no config requests.
+Remote Config is opt-in: pass `PulsoModule.CONFIG`, a `pck_…` app/environment key, and (optionally) typed JSON defaults. Supply `configFetch` as the host's GET adapter; it receives the `/v1/config` URL and request headers and must return status, body, and ETag, including 304. The constructor calls it synchronously at startup, before returning, when the module and a valid key are present; `foreground()` and `refreshConfig()` trigger later calls. The cache is stored in the client's existing persisted state under a hash of endpoint, app key, and config key. Invalid keys or an omitted module make no config requests.
 
 ```kotlin
 import dev.pulso.shared.*

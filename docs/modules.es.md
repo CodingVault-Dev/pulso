@@ -74,7 +74,7 @@ export const pulso = createClient({
 });
 ```
 
-Los módulos son `errors()`, `analytics()`, `performance()`, `flags()` y `feedback()`, y cada uno recibe sus propias opciones. Comparten una cola, una identidad y un consentimiento. `createPulso` es el mismo cliente con todos, así que las apps existentes no cambian nada.
+Los módulos son `errors()`, `analytics()`, `performance()`, `flags()`, `feedback()` y, opcional, `config()` para valores remotos. Cada uno recibe sus propias opciones. Comparten una cola, una identidad y un consentimiento. `createPulso` es el mismo cliente con todos, así que las apps existentes no cambian nada.
 
 La CLI hace cualquiera de las dos cosas: `npx @vdymirlabs/pulso-cli init --only errors` o `--only errors,flags`.
 
@@ -112,7 +112,7 @@ final pulso = await Pulso.create(
 );
 ```
 
-Los módulos son `errors`, `analytics`, `performance`, `flags`, `feedback` y `sessions`. Los métodos de un módulo que dejas fuera siguen existiendo y no hacen nada.
+Los módulos son `errors`, `analytics`, `performance`, `flags`, `feedback`, `config` y `sessions`. Los métodos de un módulo que dejas fuera siguen existiendo y no hacen nada.
 
 - **Sesiones.** Añade `sessions` a `errors` para tener tasas sin fallos. `analytics` y `performance` ya las traen.
 - **Consentimiento.** La opción nunca lo sustituye: un módulo también necesita lo que aceptó la persona. Los flags y el feedback solo necesitan el consentimiento de analítica en una app con `analytics`, `performance` o `sessions`.

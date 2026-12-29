@@ -80,6 +80,10 @@ internal fun configVersionOf(value: JsonElement?): Long? {
 
 private fun JsonPrimitive.text() = if (isString) content else null
 
+/** kotlinx.serialization has no isBoolean flag: a boolean is an unquoted true/false literal. */
+private val JsonPrimitive.isBoolean: Boolean
+    get() = !isString && booleanOrNull != null
+
 internal fun defaultConfigKind(value: JsonElement?): ConfigType? =
     when (value) {
         null, JsonNull -> null

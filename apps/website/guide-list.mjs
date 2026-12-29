@@ -1,5 +1,7 @@
 // The guides of docs/ that the website shows, in English and Spanish.
 // The titles are for browser tabs and search results, where the heading of the guide says too little.
+import { remoteConfigSources } from "./remote-config-guides.mjs";
+
 export const sources = {
   integrations: {
     files: ["docs/integrations.md", "docs/integrations.es.md"],
@@ -17,6 +19,7 @@ export const sources = {
       "Configura el SDK de JavaScript de Pulso para React, React Native, Expo y Node.js. Consulta la API, el consentimiento y el muestreo.",
     ],
   },
+  ...remoteConfigSources,
   "deployment-context": {
     files: ["docs/deployment-context.md", "docs/deployment-context.es.md"],
     titles: ["Track app releases and environments", "Versiones, despliegues y entornos de tu app"],

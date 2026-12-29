@@ -1,5 +1,7 @@
 # Flutter Remote Config
 
+English · [Español](remote-config-flutter.es.md)
+
 Flutter apps can opt in by passing the app/environment `pck_…` key to `Pulso.create`. Values stay independent of feature flags; apps without the key make no config request.
 
 ```dart

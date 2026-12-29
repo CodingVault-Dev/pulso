@@ -74,7 +74,7 @@ export const pulso = createClient({
 });
 ```
 
-The modules are `errors()`, `analytics()`, `performance()`, `flags()` and `feedback()`, and each one takes its own options. They share one queue, one identity and one consent. `createPulso` is the same client with all of them, so existing apps change nothing.
+The modules are `errors()`, `analytics()`, `performance()`, `flags()`, `feedback()` and, opt-in, `config()` for remote values. Each one takes its own options. They share one queue, one identity and one consent. `createPulso` is the same client with all of them, so existing apps change nothing.
 
 The CLI does either for you: `npx @vdymirlabs/pulso-cli init --only errors` or `--only errors,flags`.
 
@@ -112,7 +112,7 @@ final pulso = await Pulso.create(
 );
 ```
 
-The modules are `errors`, `analytics`, `performance`, `flags`, `feedback` and `sessions`. The methods of a module you leave out still exist, and do nothing.
+The modules are `errors`, `analytics`, `performance`, `flags`, `feedback`, `config` and `sessions`. The methods of a module you leave out still exist, and do nothing.
 
 - **Sessions.** Add `sessions` to `errors` for crash-free rates. `analytics` and `performance` have them already.
 - **Consent.** The option never replaces it: a module also needs what the person granted. Flags and feedback need analytics consent only in an app with `analytics`, `performance` or `sessions`.

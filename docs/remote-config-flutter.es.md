@@ -1,5 +1,7 @@
 # Remote Config en Flutter
 
+[English](remote-config-flutter.md) · Español
+
 Las apps Flutter pueden activarlo con la clave `pck_…` de la app y el entorno en `Pulso.create`. Los valores son independientes de los flags; sin la clave no se hace ninguna petición de config.
 
 ```dart

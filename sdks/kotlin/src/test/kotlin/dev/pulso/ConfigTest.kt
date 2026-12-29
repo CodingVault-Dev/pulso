@@ -30,6 +30,7 @@ class ConfigTest {
             if (calls == 1) PulsoConfigResponse(200, """{"version":1,"values":{"enabled":{"type":"boolean","value":true},"title":{"type":"string","value":"live"},"count":{"type":"number","value":4.5},"theme":{"type":"json","value":{"dark":true}}}}""", "v1")
             else PulsoConfigResponse(304, etag = "v1")
         }).use { sdk ->
+            assertTrue(sdk.refreshConfig().get())
             assertTrue(sdk.getBoolean("enabled"))
             assertEquals("live", sdk.getString("title"))
             assertEquals(4.5, sdk.getNumber("count"))
@@ -53,7 +54,9 @@ class ConfigTest {
 
     @Test fun cacheIsScopedAndRestoredBeforeOfflineRefresh() {
         val dir = Files.createTempDirectory("pulso-config").toFile()
-        client(dir, fetch = { _, _ -> PulsoConfigResponse(200, """{"version":2,"values":{"title":{"type":"string","value":"cached"}}}""", "etag-2") }).use { }
+        client(dir, fetch = { _, _ -> PulsoConfigResponse(200, """{"version":2,"values":{"title":{"type":"string","value":"cached"}}}""", "etag-2") }).use {
+            assertTrue(it.refreshConfig().get())
+        }
         client(dir, fetch = { _, headers -> assertEquals("etag-2", headers["if-none-match"]); error("offline") }).use {
             assertEquals("cached", it.getString("title"))
         }

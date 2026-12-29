@@ -1,6 +1,9 @@
 #if canImport(SwiftUI) && canImport(Combine)
   import SwiftUI
   import XCTest
+  #if canImport(FoundationNetworking)
+    import FoundationNetworking
+  #endif
 
   @testable import Pulso
 

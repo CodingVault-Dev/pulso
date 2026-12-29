@@ -15,6 +15,8 @@ part 'src/delivery.dart';
 part 'src/deployment.dart';
 part 'src/errors.dart';
 part 'src/feedback.dart';
+part 'src/flags.dart';
+part 'src/recording.dart';
 part 'src/app_start.dart';
 part 'src/launch.dart';
 part 'src/modules.dart';
@@ -132,8 +134,8 @@ class Pulso with WidgetsBindingObserver {
     return p;
   }
 
-  Pulso._(this.publicKey, this.endpoint, this.appVersion, this._http,
-      this._storage,
+  Pulso._(
+      this.publicKey, this.endpoint, this.appVersion, this._http, this._storage,
       {this.buildNumber,
       required this.deployment,
       this.configKey,
@@ -141,7 +143,9 @@ class Pulso with WidgetsBindingObserver {
       Duration configRefreshInterval = const Duration(minutes: 5),
       required Set<PulsoModule> modules})
       : _configDefaults = Map.unmodifiable(configDefaults),
-        _configRefreshInterval = configRefreshInterval.isNegative ? Duration.zero : configRefreshInterval,
+        _configRefreshInterval = configRefreshInterval.isNegative
+            ? Duration.zero
+            : configRefreshInterval,
         _access = _Access(modules) {
     _launch = _readLaunch();
     _preexisting = _storage.containsKey('$_key.anon');
@@ -222,6 +226,7 @@ class Pulso with WidgetsBindingObserver {
       .toList();
   Data get flags => {..._flags, ..._overrides};
   void simulateFlag(String key, [Object? value]) {
+    if (!_debug) return;
     if (value == null) {
       _overrides.remove(key);
     } else {
@@ -229,11 +234,11 @@ class Pulso with WidgetsBindingObserver {
     }
     if (!_closed) _changes.add(null);
   }
-  Data get _context => {
-        'platform': platform,
-        if (appVersion != null) 'appVersion': appVersion,
-        if (buildNumber != null) 'buildNumber': buildNumber
-      };
+
+  Future<void> refreshFlags() => PulsoFlags(this)._refreshFlagsImpl();
+  T flag<T>(String name, T fallback) =>
+      PulsoFlags(this)._flagImpl<T>(name, fallback);
+  String? experiment(String name) => PulsoFlags(this)._experimentImpl(name);
 
   // The pause a `Retry-After` asked for, in memory only and measured with a monotonic clock.
   Duration _pausedUntil = Duration.zero;
@@ -241,48 +246,6 @@ class Pulso with WidgetsBindingObserver {
   /// Lets [time] of the pause go by.
   @visibleForTesting
   void elapsePause(Duration time) => _pausedUntil -= time;
-
-  void _record(String kind, [Data fields = const {}, bool native = false, bool sample = true]) {
-    if (!_access.allows(kind) || _closed) return;
-    if (sample && kind == 'track' && _rng.nextDouble() >= (_rates[fields['name']] ?? 1))
-      return;
-    // Reports of an earlier process never belong to the current session.
-    final detached = native || fields['fatal'] == true;
-    final named = !detached && _access.identity;
-    if (!detached && _enabled && _started == null) {
-      _started = _now();
-      _record('session_start');
-    }
-    final event = {
-      'kind': kind,
-      'id': _id(),
-      'ts': _now(),
-      if (named) ...{
-        'anonymousId': _anonymous,
-        if (_enabled) 'sessionId': _session,
-        if (_user != null) 'userId': _user
-      },
-      if (kind == 'error' && named) 'breadcrumbs': _crumbs,
-      'ctx': _context,
-      ...fields
-    };
-    try {
-      if (_filter?.call(event) == false) return;
-      final raw = jsonEncode(event);
-      if (utf8.encode(raw).length > 18000) return;
-      _queue.add(_redact(jsonDecode(raw)) as Data);
-      if (_debug || kind == 'error') _history.add(_queue.last);
-      if (_history.length > 50) _history.removeAt(0);
-    } catch (_) {
-      return;
-    }
-    if (_queue.length > 500) _queue.removeAt(0);
-    _saveQueue();
-    _schedule();
-    final name = fields['name'];
-    if (kind == 'track' && name is String && _surveyListeners.isNotEmpty)
-      unawaited(Future.microtask(() => _fireSurvey(name)));
-  }
 
   Future<bool> flush() => _sending ??= _drain().whenComplete(() {
         _sending = null;
@@ -398,6 +361,7 @@ class Pulso with WidgetsBindingObserver {
 
   void captureMessage(String message) =>
       _record('error', {'type': 'Message', 'message': message, 'fatal': false});
+
   /// Record a crash, ANR or hang the operating system reported for an earlier
   /// process, detached from the current session. [version] and [build] name the
   /// build that produced it.
@@ -429,6 +393,7 @@ class Pulso with WidgetsBindingObserver {
       });
   void linkRevenueCat(String id) =>
       _record('alias', {'provider': 'revenuecat', 'externalId': id});
+
   /// Records where this app open came from as a `campaign_open` event with only the campaign fields.
   /// Does nothing without analytics consent or when source, medium and campaign are all missing.
   void trackCampaign(PulsoCampaign campaign) {
@@ -470,7 +435,10 @@ class Pulso with WidgetsBindingObserver {
   // Surveys: an in-memory cache, one fetch at a time, a persisted outbox of outcomes and the persisted
   // IDs of surveys completed or dismissed on this device.
   List<PulsoSurvey> _surveyCache = const [];
-  int _surveysAt = 0, _surveysFailedAt = 0, _surveyEpoch = 0, _surveyFetchEpoch = -1;
+  int _surveysAt = 0,
+      _surveysFailedAt = 0,
+      _surveyEpoch = 0,
+      _surveyFetchEpoch = -1;
   Future<void>? _surveyFetch;
   final _surveyOutbox = <Data>[];
   final _surveysDone = <String>{}, _surveysTriggered = <String>{};

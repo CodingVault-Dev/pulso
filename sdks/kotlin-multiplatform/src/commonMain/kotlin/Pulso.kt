@@ -24,6 +24,7 @@ class Pulso(
     /** App version and build number sent with every event. R8 mappings are matched by both. */
     internal val appVersion: String? = null,
     internal val buildNumber: String? = null,
+    /** The parts of Pulso the app uses. All of them by default. */
     modules: Set<PulsoModule> = PulsoModule.entries.toSet(),
     internal val deployment: PulsoDeployment = PulsoDeployment(),
     configKey: String? = null,
@@ -402,7 +403,6 @@ class Pulso(
         get() = history.filter { it["kind"] == JsonPrimitive("error") }
 
     fun refreshFlags() = fetchFlags()
-
 
     val allFlags
         get() = JsonObject(flags + overrides)

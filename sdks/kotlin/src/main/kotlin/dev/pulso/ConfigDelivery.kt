@@ -5,6 +5,7 @@ import java.net.URL
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Future
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
 internal val Pulso.configActive get() = !worker.isShutdown && configState.key != null && access.config

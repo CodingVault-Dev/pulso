@@ -26,8 +26,8 @@ export const TYPE_LABEL: Record<ConfigType, string> = {
 
 export const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-/** A 409/412 means someone published while this draft was being edited. */
-export const isConflict = (err: unknown) => err instanceof ApiError && (err.status === 409 || err.status === 412);
+/** A 409 means someone published while this draft was being edited. */
+export const isConflict = (err: unknown) => err instanceof ApiError && err.status === 409;
 
 export interface DraftEntry {
   type: ConfigType;

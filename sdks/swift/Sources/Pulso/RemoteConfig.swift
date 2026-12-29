@@ -1,5 +1,8 @@
 import CoreFoundation
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 // Remote Config: values a dashboard publishes per app and environment, read with typed getters that
 // never throw. The module is opt-in through `PulsoConfig` and makes no requests without a usable `pck_` key.
@@ -242,7 +245,7 @@ extension Pulso {
         return
       }
       guard let body = try? JSONSerialization.jsonObject(with: response.body) as? Properties,
-        let version = configVersion(body["version"]),
+        let version = parseConfigVersion(body["version"]),
         let rawValues = body["values"] as? Properties
       else {
         if debug { print("[pulso] invalid config response, using cache") }
@@ -344,7 +347,7 @@ private func loadConfigCache(_ cached: Any, into state: inout ConfigState) {
     return
   }
   state.values = readConfigValues(raw)
-  state.version = configVersion(object["version"]) ?? 0
+  state.version = parseConfigVersion(object["version"]) ?? 0
   if let etag = object["etag"] as? String { state.etag = etag }
   rebuildConfigMerged(&state)
 }
@@ -381,7 +384,7 @@ private func readConfigValues(_ input: Any) -> [String: ConfigEntry] {
   return values
 }
 
-private func configVersion(_ raw: Any?) -> Int? {
+private func parseConfigVersion(_ raw: Any?) -> Int? {
   guard let raw, let number = numberValue(raw), number >= 0,
     number.rounded(.towardZero) == number, number <= 9_007_199_254_740_991
   else { return nil }

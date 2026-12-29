@@ -95,11 +95,11 @@ internal fun Pulso.restoreConfig(state: JsonObject) {
     val saved = state["configs"] as? JsonObject ?: return
     for ((id, value) in saved) {
         val cache = parseConfigCache(value as? JsonObject) ?: continue
-        configCaches[id] = cache
+        configState.caches[id] = cache
     }
     val id = configState.cacheId ?: return
     if (!configActive) return
-    val cache = configCaches[id] ?: return
+    val cache = configState.caches[id] ?: return
     configState.entries = cache.entries
     configState.version = cache.version
     configState.etag = cache.etag
@@ -131,7 +131,7 @@ private fun cacheJson(cache: ConfigCache): JsonObject =
 
 internal fun Pulso.configSnapshotForStorage(): JsonObject? {
     val id = configState.cacheId
-    val all = configCaches.toMutableMap()
+    val all = configState.caches.toMutableMap()
     if (id != null && configState.hasCache) all[id] = ConfigCache(configState.version, configState.entries, configState.etag)
     if (all.isEmpty()) return null
     return JsonObject(all.mapValues { (_, cache) -> cacheJson(cache) })

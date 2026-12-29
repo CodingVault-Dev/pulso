@@ -1,6 +1,5 @@
 import { Linking } from "react-native";
 import { campaignFromUrl } from "@vdymirlabs/pulso";
-import { config } from "@vdymirlabs/pulso/modules";
 import { Stack } from "expo-router";
 import { createExpoPulso, PulsoProvider } from "@vdymirlabs/pulso-expo";
 export const pulso = createExpoPulso({
