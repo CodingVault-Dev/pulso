@@ -1,7 +1,7 @@
-import { createPulso } from "@vdymirlabs/pulso";
+import { analytics, config, createClient, errors, feedback, flags, performance } from "@vdymirlabs/pulso/modules";
 
 // Replace with a test app's public key and your Pulso server. Never put an admin or API token in a client.
-export const pulso = createPulso({
+export const pulso = createClient({
   endpoint: "https://example.invalid",
   publicKey: "pk_demo",
   app: { version: "1.0.0" },
@@ -9,4 +9,12 @@ export const pulso = createPulso({
   deployment: { releaseId: "demo-1.0.0", environment: "development" },
   // Surveys follow analytics consent: nothing is fetched, shown or sent until the person accepts.
   consent: { analytics: false },
+  modules: [
+    analytics(),
+    errors(),
+    performance(),
+    flags(),
+    feedback(),
+    config({ configKey: "pck_demo", defaults: { "checkout-new": false, welcome: "Hello" } }),
+  ],
 });

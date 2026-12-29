@@ -1,10 +1,16 @@
 import { Linking } from "react-native";
 import { campaignFromUrl } from "@vdymirlabs/pulso";
+import { config } from "@vdymirlabs/pulso/modules";
 import { Stack } from "expo-router";
 import { createExpoPulso, PulsoProvider } from "@vdymirlabs/pulso-expo";
 export const pulso = createExpoPulso({
   endpoint: "https://example.invalid",
   publicKey: "pk_demo",
+  // Opt in with the per-app, per-environment key from Remote Config.
+  config: {
+    configKey: "pck_demo",
+    defaults: { "checkout-new": false, welcome: "Hello" },
+  },
   // Without an environment: this JavaScript can be promoted from one channel to another.
   deployment: { releaseId: "demo-1.0.0" },
   // Measure fetch calls; only requests to these origins get a traceparent header.
