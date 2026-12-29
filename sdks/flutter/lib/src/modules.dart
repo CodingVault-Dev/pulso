@@ -11,6 +11,8 @@ enum PulsoModule {
   /// Startup, screens, requests and spans. It also needs analytics consent.
   performance,
   flags,
+  /// Values published per app and environment, fetched only with a `pck_` config key.
+  config,
 
   /// Messages from people. Surveys also need [analytics].
   feedback,

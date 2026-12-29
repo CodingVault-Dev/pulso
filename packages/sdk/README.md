@@ -119,6 +119,32 @@ export const pulso = createPulso<RegisteredFlags>({
 const variant = pulso.getFlag("new-paywall"); // "control" | "v2"
 ```
 
+### Remote config
+
+Opt-in values the dashboard publishes per app and environment, separate from flags. Add the `config()` module to a [`createClient`](#only-some-modules) client; apps without it make no config requests. Getters never throw and fall back to the defaults:
+
+```ts
+import { createClient, config } from "@vdymirlabs/pulso/modules";
+
+export const pulso = createClient({
+  endpoint: "https://pulso.example.invalid",
+  publicKey: "pk_demo",
+  modules: [
+    config({
+      configKey: "pck_demo", // the app/environment key from Remote Config, shown once
+      defaults: { "checkout-new": false, greeting: "Hello", theme: { dark: true } },
+    }),
+  ],
+});
+
+pulso.getBoolean("checkout-new"); // boolean, false when unknown
+pulso.getString("greeting"); // string, "" when unknown
+pulso.getJson<{ dark?: boolean }>("theme", {}); // object or array, undefined when unknown
+await pulso.refreshConfig();
+```
+
+The config key must start with `pck_`, created per app and environment in Remote Config; any other key disables the module without network requests. It caches the snapshot and ETag per endpoint, app and config key, revalidates with `If-None-Match`, refreshes at startup, on foreground and every five minutes (`refreshIntervalMs`, zero to never poll), and dedupes concurrent refreshes. See [Remote config](https://github.com/Vdymir/pulso/blob/main/docs/sdk.md#remote-config) for the getters, the React hooks and the typed registry.
+
 ### Errors and breadcrumbs
 
 ```ts
@@ -266,7 +292,7 @@ export const pulso = createClient({
 });
 ```
 
-The modules are `errors()`, `analytics()`, `performance()`, `flags()` and `feedback()`. Each takes its options from the ones of `createPulso`, for example `performance({ instrumentFetch: true })`. `errors()` sends no sessions, so there is no crash-free rate, unless you pass `errors({ sessions: true })`. For errors alone, use [`@vdymirlabs/pulso-errors`](https://www.npmjs.com/package/@vdymirlabs/pulso-errors). See [Modules](https://github.com/Vdymir/pulso/blob/main/docs/modules.md).
+The modules are `errors()`, `analytics()`, `performance()`, `flags()`, `feedback()` and, opt-in, `config()` for remote values. Each takes its options from the ones of `createPulso`, for example `performance({ instrumentFetch: true })`. `errors()` sends no sessions, so there is no crash-free rate, unless you pass `errors({ sessions: true })`. For errors alone, use [`@vdymirlabs/pulso-errors`](https://www.npmjs.com/package/@vdymirlabs/pulso-errors). See [Modules](https://github.com/Vdymir/pulso/blob/main/docs/modules.md).
 
 ### Subpath exports
 

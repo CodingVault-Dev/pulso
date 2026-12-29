@@ -42,6 +42,7 @@ extension _Launch on Pulso {
   }
 
   void _onLifecycle(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_refreshConfig());
     if (state == AppLifecycleState.resumed && _backgrounded) {
       _backgrounded = false;
       if (_autocapture) _reserved('app_opened', {'fromBackground': true});

@@ -3,7 +3,10 @@ import Pulso
 @main struct Demo: App {
   let client = try! Pulso(
     publicKey: "pk_demo", endpoint: URL(string:"https://example.invalid")!,
-    deployment: PulsoDeployment(releaseId: "demo-1.0.0", environment: "development"))
+    deployment: PulsoDeployment(releaseId: "demo-1.0.0", environment: "development"),
+    config: PulsoConfig(
+      configKey: "pck_demo",
+      defaults: ["checkout-new": false, "greeting": "Hello", "max-items": 3, "theme": ["dark": true]]))
   @Environment(\.scenePhase) var phase
   @State var survey: PulsoSurvey?
   var body: some Scene {
@@ -38,6 +41,7 @@ import Pulso
       }
     }.onChange(of:phase) { value in
       if value == .background { Task { await client.background() } }
+      if value == .active { Task { await client.foreground() } }
     }
   }
 }

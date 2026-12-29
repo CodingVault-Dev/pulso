@@ -199,6 +199,7 @@ extension Pulso {
       screen(name)
     case .foreground:
       trackReserved("app_opened", ["fromBackground": true])
+      await foreground()
     case .background:
       trackReserved("app_backgrounded", [:])
       await background()

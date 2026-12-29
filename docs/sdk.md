@@ -133,28 +133,30 @@ It then stores the current value. Without `app.version` there is no install or u
 
 ## Client API
 
-| Method                                                                            | Purpose                                                                                       |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `track(name, props?)`, `screen(name, props?)`                                     | Record a product event or screen view                                                         |
-| `screenDuration(name, ms)`                                                        | Record foreground time without another screen view                                            |
-| `setSuperProperties(props)`                                                       | Add properties to subsequent events and views                                                 |
-| `trackCampaign(campaign)`, `campaignFromUrl(url)`                                 | Record where an app open came from ([attribution](attribution.md))                            |
-| `identify(userId, traits?)`                                                       | Associate prior anonymous activity with the user and refresh flags                            |
-| `reset()`                                                                         | Sign out, rotate the anonymous ID and start a new session                                     |
-| `linkRevenueCat(appUserId)`                                                       | Link a RevenueCat customer ID                                                                 |
-| `getFlag(key, fallback?)`, `isEnabled(key)`, `subscribe(fn)`                      | Read feature flags or observe changes                                                         |
-| `captureException(error, options?)`, `captureMessage(message)`                    | Report errors with optional tags, extra context or grouping fingerprints                      |
-| `addBreadcrumb({ category, message, data })`                                      | Attach context to subsequent errors                                                           |
-| `startSpan(name).end()`, `measure(name, fn)`, `recordMetric(name, value, unit)`   | Record performance measurements                                                               |
-| `markAppReady({ startedAt })`                                                     | Record [`app.start`](performance.md#app-start) once.                                          |
-| `beginSpan(name, attrs?, parent?)`, `span.child(name)`, `startScreenLoad(screen)` | Record spans in a W3C trace. See [performance](performance.md).                               |
-| `startRequest(method, url, parent?)`                                              | Measure a request; add `headers` and call `end(status)`                                       |
-| `sendFeedback`, `requestFeature`, `reportBug`                                     | Submit feedback. Offline submissions return `{ queued: true }`.                               |
-| `surveys()`, `onSurvey(fn)`                                                       | Get the surveys to show, or open one when `track` records its trigger ([surveys](surveys.md)) |
-| `surveyShown(id)`, `dismissSurvey(id)`, `completeSurvey(id, answers)`             | Record a survey outcome: `"sent"`, `"queued"`, `"dropped"` or `"ignored"`                     |
-| `getConsent()`, `setConsent(changes)`, `onConsentChange(fn)`                      | Read, update or observe collection preferences                                                |
-| `setAnalytics(bool)`, `setErrorReporting(bool)`                                   | Toggle analytics and error reporting individually                                             |
-| `flush({ keepalive })`, `close()`                                                 | Attempt delivery or release resources. Await flush before closing.                            |
+| Method                                                                             | Purpose                                                                                       |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `track(name, props?)`, `screen(name, props?)`                                      | Record a product event or screen view                                                         |
+| `screenDuration(name, ms)`                                                         | Record foreground time without another screen view                                            |
+| `setSuperProperties(props)`                                                        | Add properties to subsequent events and views                                                 |
+| `trackCampaign(campaign)`, `campaignFromUrl(url)`                                  | Record where an app open came from ([attribution](attribution.md))                            |
+| `identify(userId, traits?)`                                                        | Associate prior anonymous activity with the user and refresh flags                            |
+| `reset()`                                                                          | Sign out, rotate the anonymous ID and start a new session                                     |
+| `linkRevenueCat(appUserId)`                                                        | Link a RevenueCat customer ID                                                                 |
+| `getFlag(key, fallback?)`, `isEnabled(key)`, `subscribe(fn)`                       | Read feature flags or observe changes                                                         |
+| `getValue(key)`, `getBoolean(key, fallback?)`, `getString`, `getNumber`, `getJson` | Remote config. Needs the `config()` module: `createClient` or `createExpoPulso({ config })`   |
+| `getValues()`, `onConfigChange(fn)`, `refreshConfig()`                             | List every config value, observe changes or ask the server again                              |
+| `captureException(error, options?)`, `captureMessage(message)`                     | Report errors with optional tags, extra context or grouping fingerprints                      |
+| `addBreadcrumb({ category, message, data })`                                       | Attach context to subsequent errors                                                           |
+| `startSpan(name).end()`, `measure(name, fn)`, `recordMetric(name, value, unit)`    | Record performance measurements                                                               |
+| `markAppReady({ startedAt })`                                                      | Record [`app.start`](performance.md#app-start) once.                                          |
+| `beginSpan(name, attrs?, parent?)`, `span.child(name)`, `startScreenLoad(screen)`  | Record spans in a W3C trace. See [performance](performance.md).                               |
+| `startRequest(method, url, parent?)`                                               | Measure a request; add `headers` and call `end(status)`                                       |
+| `sendFeedback`, `requestFeature`, `reportBug`                                      | Submit feedback. Offline submissions return `{ queued: true }`.                               |
+| `surveys()`, `onSurvey(fn)`                                                        | Get the surveys to show, or open one when `track` records its trigger ([surveys](surveys.md)) |
+| `surveyShown(id)`, `dismissSurvey(id)`, `completeSurvey(id, answers)`              | Record a survey outcome: `"sent"`, `"queued"`, `"dropped"` or `"ignored"`                     |
+| `getConsent()`, `setConsent(changes)`, `onConsentChange(fn)`                       | Read, update or observe collection preferences                                                |
+| `setAnalytics(bool)`, `setErrorReporting(bool)`                                    | Toggle analytics and error reporting individually                                             |
+| `flush({ keepalive })`, `close()`                                                  | Attempt delivery or release resources. Await flush before closing.                            |
 
 React exports include `usePulso`, `useFlag`, `useFlags`, `useScreen`, `useTrack`, `useFeedback`, `useFeatureRequest`, `useBugReport` and `useSurvey`. Feedback hooks expose the states `idle`, `sending`, `sent`, `queued` and `error`. `useSurvey()` returns `{ survey, shown, dismiss, complete }`: the survey that `onSurvey` opened, or null, and back to null after `dismiss()` or `complete(answers)`.
 
@@ -168,6 +170,50 @@ declare module "@vdymirlabs/pulso" {
   }
 }
 ```
+
+### Remote config
+
+Values the dashboard publishes per app and environment, separate from flags. The module is opt-in: add `config()` from `@vdymirlabs/pulso/modules` to a `createClient` client, or pass `config` to `createExpoPulso`. Apps without it make no config requests.
+
+```ts
+import { createClient, config } from "@vdymirlabs/pulso/modules";
+
+export const pulso = createClient({
+  endpoint: "https://pulso.example.invalid",
+  publicKey: "pk_demo",
+  modules: [
+    config({
+      configKey: "pck_demo", // the app/environment key from Remote Config, shown once
+      defaults: { "checkout-new": false, greeting: "Hello", maxItems: 3, theme: { dark: true } },
+    }),
+  ],
+});
+
+pulso.getBoolean("checkout-new"); // boolean, false when unknown
+pulso.getString("greeting"); // string, "" when unknown
+pulso.getNumber("maxItems"); // number, 0 when unknown
+pulso.getJson<{ sort?: string }>("theme", {}); // object or array, undefined when unknown
+pulso.getValue("greeting"); // the value or the default
+pulso.getValues(); // every value: defaults overlaid with the server's
+const stop = pulso.onConfigChange(() => console.log(pulso.getValues()));
+await pulso.refreshConfig(); // ask again now, even after a fresh refresh
+```
+
+Getters never throw. A published entry reaches a getter only when its declared type (`boolean`, `string`, `number` or `json`) matches the value and the number is finite; anything else — a mismatched type, a corrupt cache, a missing key — answers the default, then the fallback, then the zero value (`false`, `""`, `0`, `undefined`). Type the keys once, from the defaults, and unknown or wrong-kind keys become compile errors:
+
+```ts
+declare module "@vdymirlabs/pulso" {
+  interface Register {
+    config: { "checkout-new": boolean; greeting: string; maxItems: number; theme: { dark: boolean } };
+  }
+}
+```
+
+In React, `useConfig(key, fallback?)` rerenders when the value changes and `useConfigValues()` lists them all, from `@vdymirlabs/pulso/react`.
+
+The config key must start with `pck_` (the per-app, per-environment key created in Remote Config). A missing key, an app public key (`pk_…`) or a secret disables the module: it returns the defaults and makes no requests. The client fetches once at startup, again when the app comes to the foreground or the connection returns, and polls every `refreshIntervalMs` (five minutes by default, zero to never poll). Automatic refreshes wait at least one interval since the last attempt, concurrent ones share a single request, and `refreshConfig()` skips the wait. The snapshot and its ETag are cached in storage under a hash of endpoint, app key and config key — the key itself is never stored or logged — so the next launch answers from the cache before the network and revalidates with `If-None-Match`. A `401` keeps the defaults or last cache and writes nothing for the rejected key.
+
+The Android and Kotlin Multiplatform clients use the same opt-in key and typed getters. Android accepts `configKey`, `configDefaults`, and `configRefreshIntervalMs` in `Pulso`; the KMP host also supplies `configFetch`, an adapter for GET that returns status, body and ETag. Import the getter extensions from `dev.pulso` or `dev.pulso.shared`. Both expose `getBoolean`, `getString`, `getNumber`, `getJson`, `getValue`, `getValues`, `onConfigChange`, and `refreshConfig`. KMP calls the host adapter at startup and from `foreground()`; Android uses its built-in GET transport and refreshes on foreground and its polling interval.
 
 ## Privacy and sampling
 
@@ -195,12 +241,19 @@ Return `null` from `beforeSend` to discard an event. Use opaque internal identif
 
 All SDK requests use POST with `?key=pk_…`. The default body is JSON sent as `text/plain`. User IDs travel in the body. Enable `compression: true` only after updating the server. Eligible ingestion batches may use `&gzip=1` and a gzip body.
 
-| Path           | Request body                                                  | Response                                     |
-| -------------- | ------------------------------------------------------------- | -------------------------------------------- |
-| `/v1/ingest`   | `{ device?, events: PulsoEvent[] }` up to 200 events and 1 MB | `{ accepted, rejected }`                     |
-| `/v1/flags`    | `{ context, etag? }`                                          | `{ flags, etag }` or `{ notModified: true }` |
-| `/v1/feedback` | `{ id, kind, message, … }`                                    | `{ id }` or HTTP 422 with a message          |
+| Path           | Request body                                                  | Response                                             |
+| -------------- | ------------------------------------------------------------- | ---------------------------------------------------- |
+| `/v1/ingest`   | `{ device?, events: PulsoEvent[] }` up to 200 events and 1 MB | `{ accepted, rejected }`                             |
+| `/v1/flags`    | `{ context, etag? }`                                          | `{ flags, etag }` or `{ notModified: true }`         |
+| `/v1/feedback` | `{ id, kind, message, … }`                                    | `{ id }` or HTTP 422 with a message                  |
+| `/v1/config`   | GET with `x-pulso-config-key`, `If-None-Match` when cached    | 200 `{ version, values }`, enabled keys only, or 304 |
+
+`/v1/config` is the one GET: it carries no `?key=` query and authenticates with the app/environment config key header instead, so browsers send a CORS preflight and the server must allow `OPTIONS` with those two headers. A 304 keeps the cached snapshot; a 200 replaces it when its `version` is not older than the current one, which never goes back after a rollback.
 
 Event IDs allow the server to deduplicate retries. The SDK treats unexpected HTML responses from captive portals as delivery failures.
 
 When `/v1/ingest`, `/v1/feedback` or `/v1/surveys/responses` answers 429 or 503 with a `Retry-After` in whole seconds, the SDK sends nothing from those three queues until that time passes (one hour at most), not even from `flush()` or when the page closes, and then resumes by itself. Flags and survey fetches are not affected. The pause is kept in memory, and any other header value, such as a date, keeps the usual backoff. A custom `fetch` has to return the response headers.
+
+## Flutter Remote Config
+
+See the [Flutter Remote Config guide](remote-config-flutter.md) for typed getters, cache behavior and refresh options.

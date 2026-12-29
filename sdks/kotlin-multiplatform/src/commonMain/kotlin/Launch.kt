@@ -48,7 +48,10 @@ internal fun Pulso.recordLaunch() {
     reserved("app_opened", buildJsonObject { put("fromBackground", false) })
 }
 
-internal fun Pulso.appOpened() = reserved("app_opened", buildJsonObject { put("fromBackground", true) })
+internal fun Pulso.appOpened() {
+    reserved("app_opened", buildJsonObject { put("fromBackground", true) })
+    foreground()
+}
 
 internal fun Pulso.appBackgrounded() {
     reserved("app_backgrounded")

@@ -16,6 +16,27 @@ Los clientes de Kotlin, Flutter y Kotlin Multiplatform se integran desde el cód
 
 Pasa `deployment` a cualquier cliente para registrar la [versión lógica, el despliegue y el entorno](deployment-context.es.md) de cada evento.
 
+### Configuración remota en Swift
+
+La configuración remota es opcional y distinta de las flags de experimentos. Pasa la clave `pck_…` de la app y el entorno a `PulsoConfig`; sin esta opción, el cliente no consulta la configuración. Los valores están disponibles con getters tipados del actor y usan valores predeterminados locales:
+
+```swift
+let client = try Pulso(
+  publicKey: "pk_demo",
+  endpoint: URL(string: "https://example.invalid")!,
+  config: PulsoConfig(
+    configKey: "pck_demo",
+    defaults: ["checkout-new": false, "greeting": "Hello", "max-items": 3, "theme": ["dark": true]]
+  )
+)
+
+let enabled = await client.configBoolean("checkout-new")
+let greeting = await client.configString("greeting")
+let maxItems = await client.configNumber("max-items")
+let theme = await client.configJSON("theme") as? [String: Bool]
+await client.refreshConfig()
+```
+
 Una app que solo necesita una parte de Pulso, como los errores, pasa [`modules`](modules.es.md#instala-solo-lo-que-usas) al crear el cliente.
 
 ## Reintentos y límites de peticiones

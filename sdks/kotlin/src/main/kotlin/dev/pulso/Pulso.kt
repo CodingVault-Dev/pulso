@@ -31,11 +31,14 @@ class Pulso(
     internal val excludeScreens: Set<String> = emptySet(),
     internal val eventSampleRates: Map<String, Double> = emptyMap(),
     private val beforeSend: (JSONObject) -> Boolean = { true },
-    /** The build number (Android versionCode). R8 mappings are matched by version and build. */
     internal val buildNumber: String? = null,
-    /** The parts of Pulso the app uses. All of them by default. */
+    /** Enabled modules. */
     modules: Set<PulsoModule> = PulsoModule.entries.toSet(),
     internal val deployment: PulsoDeployment = PulsoDeployment(),
+    configKey: String? = null,
+    configDefaults: Map<String, Any?> = emptyMap(),
+    internal val configRefreshIntervalMs: Long = 5 * 60_000,
+    internal val configFetch: ConfigFetcher = ::defaultConfigFetch,
     internal val send: Sender = ::postJson,
 ) : AutoCloseable {
     constructor(
@@ -71,7 +74,7 @@ class Pulso(
     /** The encoded copy of each queued event, by identity. Events never change once queued. */
     internal val encoded = WeakHashMap<JSONObject, ByteArray>()
 
-    // The pause a `Retry-After` asked for, in memory only and on the monotonic clock. Worker-confined.
+    // Retry-After pause is monotonic and worker-confined.
     internal var pausedAt = 0L
     internal var pauseNanos = 0L
 
@@ -94,7 +97,7 @@ class Pulso(
         get() = access.performance
 
     internal var flags = JSONObject()
-
+    internal val configState = ConfigState(base, publicKey, directory, configKey, configDefaults)
     internal var nativeCursor = 0L
     @Volatile internal var handlesJvmCrashes = false
     internal val crashFile = directory?.let { File(it, "pulso-$key.crash") }
@@ -139,8 +142,10 @@ class Pulso(
                         url.host in listOf("localhost", "127.0.0.1", "10.0.2.2")))
         )
         restore()
+        restoreConfig()
         recordSavedCrash()
         worker.scheduleWithFixedDelay({ drain() }, 5, 15, TimeUnit.SECONDS)
+        startConfigRefresh()
     }
 
     internal fun record(kind: String, fields: JSONObject, native: Boolean = false) {
@@ -407,6 +412,7 @@ class Pulso(
         exposures.clear()
         drain()
     }
+
 
     fun refreshFlags(): Future<Boolean> =
         worker.submit<Boolean> {

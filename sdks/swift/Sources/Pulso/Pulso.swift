@@ -14,9 +14,11 @@ public typealias Properties = [String: Any]
 public typealias Transport = @Sendable (URLRequest) async throws -> Data
 
 public actor Pulso {
-  let endpoint: URL, key: String, namespace: String, platform: String, send: Transport
+  let endpoint: URL, key: String, namespace: String, platform: String, send: Transport,
+    responseSend: ResponseTransport
   let store: UserDefaults
   var diagnostics: AnyObject?
+  var configState: ConfigState?
   var events: [Properties] = [], flags: Properties = [:], user: String?, anonymous: String,
     session = UUID().uuidString
   var started = Date(), flushing = false, timer: Task<Void, Never>?
@@ -56,8 +58,9 @@ public actor Pulso {
     debug: Bool = false, excludeScreens: Set<String> = [], eventSampleRates: [String: Double] = [:],
     modules: Set<PulsoModule> = Set(PulsoModule.allCases),
     deployment: PulsoDeployment = PulsoDeployment(),
+    config: PulsoConfig? = nil,
     beforeSend: @escaping @Sendable (Properties) throws -> Bool = { _ in true },
-    transport: Transport? = nil
+    transport: Transport? = nil, responseTransport: ResponseTransport? = nil
   ) throws {
     guard publicKey.hasPrefix("pk_"), let host = endpoint.host,
       endpoint.scheme == "https"
@@ -99,17 +102,20 @@ public actor Pulso {
     }
     surveysDone = Set(defaults.stringArray(forKey: ns + ".surveysDone") ?? [])
     events.removeAll { !access.allows(kind: $0["kind"] as? String) }
-    send =
-      transport ?? { request in
-        let (data, response) = try await URLSession.shared.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else {
-          var info: [String: Any] = ["status": status]
-          info["retryAfter"] = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After")
-          throw URLError(.badServerResponse, userInfo: info)
-        }
-        return data
+    let transports = makeTransports(transport, responseTransport)
+    send = transports.0
+    responseSend = transports.1
+    if let config {
+      configState = makeConfigState(
+        options: config, endpoint: endpoint, publicKey: publicKey, namespace: ns, store: defaults)
+    }
+    if var state = configState {
+      state.startup = Task { [weak self] in
+        guard let self else { return }
+        await self.startConfig()
       }
+      configState = state
+    }
     Task { [weak self] in await self?.schedule() }
   }
   public static var system: String {
@@ -367,6 +373,7 @@ public actor Pulso {
   }
   public func close() {
     closed = true
+    stopConfig()
     stopNativeCrashes()
     stopAutocapture()
     timer?.cancel()
@@ -395,6 +402,7 @@ public actor Pulso {
     session = UUID().uuidString
     exposures = [:]
     await flush()
+    await refreshConfigAutomatically()
   }
   public func refreshFlags() async throws {
     var c = context

@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.pulso.Pulso
+import dev.pulso.getBoolean
 import dev.pulso.PulsoCampaign
 import dev.pulso.PulsoDeployment
 import dev.pulso.PulsoSurvey
@@ -39,6 +40,8 @@ class MainActivity : ComponentActivity() {
             version = BuildConfig.VERSION_NAME,
             buildNumber = BuildConfig.VERSION_CODE.toString(),
             deployment = PulsoDeployment(releaseId = "demo-1.0.0", environment = "development"),
+            configKey = "pck_demo",
+            configDefaults = mapOf("checkout-new" to false, "welcome-copy" to "Welcome"),
         )
     }
     private var uninstall: () -> Unit = {}

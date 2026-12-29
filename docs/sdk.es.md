@@ -147,26 +147,28 @@ Después guarda el valor actual. Sin `app.version` no hay detección de instalac
 
 ## API
 
-| Método                                                                              | Qué hace                                                                                          |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `track(name, props?)` / `screen(name, props?)`                                      | Evento o vista de pantalla                                                                        |
-| `setSuperProperties(props)`                                                         | Propiedades que se añaden a todos los eventos                                                     |
-| `trackCampaign(campaign)`, `campaignFromUrl(url)`                                   | Registra de dónde vino una apertura ([atribución](attribution.es.md))                             |
-| `identify(userId \| null, traits?)`                                                 | Asocia el usuario (lo anónimo previo pasa a ser suyo) y reevalúa los flags                        |
-| `reset()`                                                                           | Cierre de sesión: nuevo id anónimo y nueva sesión                                                 |
-| `linkRevenueCat(appUserId)`                                                         | Une con RevenueCat si su id no coincide con el tuyo                                               |
-| `getFlag(key, fallback?)` / `isEnabled(key)` / `subscribe(fn)`                      | Feature flags                                                                                     |
-| `captureException(err, { fatal, tags, extra, fingerprint })` / `captureMessage`     | Errores                                                                                           |
-| `addBreadcrumb({ category, message, data })`                                        | Contexto para el próximo error                                                                    |
-| `startSpan(name).end()` / `measure(name, fn)` / `recordMetric(name, value, unit)`   | Rendimiento                                                                                       |
-| `markAppReady({ startedAt? })`                                                      | Tiempo de arranque ([`app.start`](performance.es.md#arranque-de-la-app))                          |
-| `beginSpan(name, attrs?, parent?)` / `span.child(name)` / `startScreenLoad(screen)` | Spans en una traza W3C. Ver [rendimiento](performance.es.md)                                      |
-| `startRequest(method, url, parent?)`                                                | Mide una petición; añade `headers` y llama a `end(status)`                                        |
-| `sendFeedback` / `requestFeature` / `reportBug`                                     | Feedback; sin red queda en cola y devuelve `{ queued: true }`                                     |
-| `surveys()` / `onSurvey(fn)`                                                        | Encuestas que mostrar, o abrir una cuando `track` registra su evento ([encuestas](surveys.es.md)) |
-| `surveyShown(id)` / `dismissSurvey(id)` / `completeSurvey(id, answers)`             | Resultado de una encuesta: `"sent"`, `"queued"`, `"dropped"` o `"ignored"`                        |
-| `setAnalytics(bool)` / `setErrorReporting(bool)`                                    | Consentimiento en caliente (al desactivar, se borra lo pendiente)                                 |
-| `flush({ keepalive? })` / `close()`                                                 | Enviar ya / liberar                                                                               |
+| Método                                                                                 | Qué hace                                                                                            |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `track(name, props?)` / `screen(name, props?)`                                         | Evento o vista de pantalla                                                                          |
+| `setSuperProperties(props)`                                                            | Propiedades que se añaden a todos los eventos                                                       |
+| `trackCampaign(campaign)`, `campaignFromUrl(url)`                                      | Registra de dónde vino una apertura ([atribución](attribution.es.md))                               |
+| `identify(userId \| null, traits?)`                                                    | Asocia el usuario (lo anónimo previo pasa a ser suyo) y reevalúa los flags                          |
+| `reset()`                                                                              | Cierre de sesión: nuevo id anónimo y nueva sesión                                                   |
+| `linkRevenueCat(appUserId)`                                                            | Une con RevenueCat si su id no coincide con el tuyo                                                 |
+| `getFlag(key, fallback?)` / `isEnabled(key)` / `subscribe(fn)`                         | Feature flags                                                                                       |
+| `getValue(key)` / `getBoolean(key, fallback?)` / `getString` / `getNumber` / `getJson` | Configuración remota. Requiere el módulo `config()`: `createClient` o `createExpoPulso({ config })` |
+| `getValues()` / `onConfigChange(fn)` / `refreshConfig()`                               | Listar los valores, observar cambios o pedir de nuevo al servidor                                   |
+| `captureException(err, { fatal, tags, extra, fingerprint })` / `captureMessage`        | Errores                                                                                             |
+| `addBreadcrumb({ category, message, data })`                                           | Contexto para el próximo error                                                                      |
+| `startSpan(name).end()` / `measure(name, fn)` / `recordMetric(name, value, unit)`      | Rendimiento                                                                                         |
+| `markAppReady({ startedAt? })`                                                         | Tiempo de arranque ([`app.start`](performance.es.md#arranque-de-la-app))                            |
+| `beginSpan(name, attrs?, parent?)` / `span.child(name)` / `startScreenLoad(screen)`    | Spans en una traza W3C. Ver [rendimiento](performance.es.md)                                        |
+| `startRequest(method, url, parent?)`                                                   | Mide una petición; añade `headers` y llama a `end(status)`                                          |
+| `sendFeedback` / `requestFeature` / `reportBug`                                        | Feedback; sin red queda en cola y devuelve `{ queued: true }`                                       |
+| `surveys()` / `onSurvey(fn)`                                                           | Encuestas que mostrar, o abrir una cuando `track` registra su evento ([encuestas](surveys.es.md))   |
+| `surveyShown(id)` / `dismissSurvey(id)` / `completeSurvey(id, answers)`                | Resultado de una encuesta: `"sent"`, `"queued"`, `"dropped"` o `"ignored"`                          |
+| `setAnalytics(bool)` / `setErrorReporting(bool)`                                       | Consentimiento en caliente (al desactivar, se borra lo pendiente)                                   |
+| `flush({ keepalive? })` / `close()`                                                    | Enviar ya / liberar                                                                                 |
 
 Hooks de React: `PulsoProvider`, `usePulso`, `useFlag`, `useFlags`, `useScreen`, `useTrack`,
 `useFeedback`, `useFeatureRequest`, `useBugReport` (`send` nunca rechaza; `state`:
@@ -182,6 +184,70 @@ declare module "@vdymirlabs/pulso" {
   }
 }
 ```
+
+### Configuración remota
+
+Valores que el dashboard publica por app y entorno, al margen de los flags. El módulo es opcional: añade
+`config()` de `@vdymirlabs/pulso/modules` a un cliente de `createClient`, o pasa `config` a `createExpoPulso`.
+Las apps sin él no hacen ninguna petición de config.
+
+```ts
+import { createClient, config } from "@vdymirlabs/pulso/modules";
+
+export const pulso = createClient({
+  endpoint: "https://pulso.example.invalid",
+  publicKey: "pk_demo",
+  modules: [
+    config({
+      configKey: "pck_demo", // la clave de la app y el entorno, en Configuración remota; se muestra una vez
+      defaults: { "checkout-new": false, greeting: "Hola", maxItems: 3, theme: { dark: true } },
+    }),
+  ],
+});
+
+pulso.getBoolean("checkout-new"); // boolean, false si no se sabe
+pulso.getString("greeting"); // string, "" si no se sabe
+pulso.getNumber("maxItems"); // number, 0 si no se sabe
+pulso.getJson<{ sort?: string }>("theme", {}); // objeto o array, undefined si no se sabe
+pulso.getValue("greeting"); // el valor del servidor o el default
+pulso.getValues(); // todos: los defaults con lo publicado por el servidor
+const stop = pulso.onConfigChange(() => console.log(pulso.getValues()));
+await pulso.refreshConfig(); // pedir ahora, aunque acabe de refrescar
+```
+
+Android y Kotlin Multiplatform comparten la clave opcional `pck_` y los getters tipados de `dev.pulso` o `dev.pulso.shared`.
+Android acepta `configKey`, `configDefaults` y `configRefreshIntervalMs` en `Pulso`. El host de KMP también
+proporciona `configFetch`, un adaptador GET que devuelve estado, cuerpo y ETag. Ambos exponen `getBoolean`,
+`getString`, `getNumber`, `getJson`, `getValue`, `getValues`, `onConfigChange` y `refreshConfig`. KMP llama al
+adaptador al iniciar y cuando se llama `foreground()`; Android usa su transporte GET y actualiza al volver al
+primer plano y según el intervalo configurado.
+
+Los getters nunca lanzan. Una entrada publicada llega al getter solo si su tipo declarado (`boolean`,
+`string`, `number` o `json`) coincide con el valor y el número es finito; cualquier otra cosa — un tipo
+distinto, una caché corrupta, una clave que falta — responde el default, luego el `fallback` y por último el
+valor cero (`false`, `""`, `0`, `undefined`). Tipa las claves una vez, a partir de los defaults, y las claves
+que faltan o de otro tipo dan error de compilación:
+
+```ts
+declare module "@vdymirlabs/pulso" {
+  interface Register {
+    config: { "checkout-new": boolean; greeting: string; maxItems: number; theme: { dark: boolean } };
+  }
+}
+```
+
+En React, `useConfig(key, fallback?)` rerenderiza cuando cambia el valor y `useConfigValues()` los lista
+todos, desde `@vdymirlabs/pulso/react`.
+
+La clave de config debe empezar por `pck_` (la clave por app y entorno creada en Configuración remota). Si
+falta, es una clave pública de app (`pk_…`) o un secreto, el módulo se desactiva: devuelve los defaults y no
+hace ninguna petición. El cliente pide una vez al arrancar, otra cuando la app pasa a primer plano o vuelve la
+conexión, y sondea cada `refreshIntervalMs` (cinco minutos por defecto, cero para no sondear nunca). Los
+refrescos automáticos esperan al menos un intervalo desde el último intento, los concurrentes comparten una
+única petición y `refreshConfig()` se salta la espera. La instantánea y su ETag quedan en caché bajo un hash
+de endpoint, clave de app y clave de config — la clave nunca se guarda ni se escribe en logs — así que el
+próximo arranque responde desde la caché antes que la red y revalida con `If-None-Match`. Un `401` conserva
+los defaults o la última caché y no escribe nada para la clave rechazada.
 
 ## Privacidad y control de volumen
 
@@ -211,11 +277,17 @@ JSON. Así son _simple requests_: el navegador no hace preflight CORS.
 
 Con `compression: true` la ingesta puede añadir `&gzip=1` y enviar bytes gzip. Actualiza primero el servidor.
 
-| Ruta           | Cuerpo                                              | Respuesta                                   |
-| -------------- | --------------------------------------------------- | ------------------------------------------- |
-| `/v1/ingest`   | `{ device?, events: PulsoEvent[] }` (≤ 200, ≤ 1 MB) | `{ accepted, rejected }`                    |
-| `/v1/flags`    | `{ context, etag? }`                                | `{ flags, etag }` o `{ notModified: true }` |
-| `/v1/feedback` | `{ id, kind, message, … }`                          | `{ id }` o `422 { message }`                |
+| Ruta           | Cuerpo                                                  | Respuesta                                          |
+| -------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| `/v1/ingest`   | `{ device?, events: PulsoEvent[] }` (≤ 200, ≤ 1 MB)     | `{ accepted, rejected }`                           |
+| `/v1/flags`    | `{ context, etag? }`                                    | `{ flags, etag }` o `{ notModified: true }`        |
+| `/v1/feedback` | `{ id, kind, message, … }`                              | `{ id }` o `422 { message }`                       |
+| `/v1/config`   | GET con `x-pulso-config-key` y `If-None-Match` en caché | 200 `{ version, values }` (solo habilitadas) o 304 |
+
+`/v1/config` es el único GET: no lleva `?key=` en la query y se autentica con la cabecera de la clave de
+config de la app y el entorno, así que el navegador hace preflight CORS y el servidor debe aceptar `OPTIONS`
+con esas dos cabeceras. Un 304 mantiene la instantánea en caché; un 200 la reemplaza cuando su `version` no
+es más vieja que la actual, que nunca retrocede tras un rollback.
 
 Los eventos llevan un `id` único: los reintentos no duplican. Un 2xx que no sea JSON (un portal
 cautivo, por ejemplo) se trata como fallo de red.
@@ -226,3 +298,7 @@ máximo), tampoco con `flush()` ni al cerrar la página, y después se reanuda s
 descarga de encuestas no se ven afectadas. La pausa vive en memoria y cualquier otro valor de la
 cabecera, como una fecha, mantiene el backoff habitual. Un `fetch` propio debe devolver las cabeceras
 de la respuesta.
+
+## Remote Config en Flutter
+
+Consulta la [guía de Remote Config para Flutter](remote-config-flutter.es.md) para ver getters tipados, caché y opciones de actualización.

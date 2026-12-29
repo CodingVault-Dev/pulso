@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 part 'src/campaign.dart';
+part 'src/config.dart';
 part 'src/commerce.dart';
 part 'src/delivery.dart';
 part 'src/deployment.dart';
@@ -45,12 +46,21 @@ class Pulso with WidgetsBindingObserver {
   /// The build number (CFBundleVersion or versionCode) sent with every event.
   final String? buildNumber;
   final PulsoDeployment deployment;
+  final String? configKey;
+  final Data _configDefaults;
+  final Duration _configRefreshInterval;
   final String platform = kIsWeb ? 'web' : defaultTargetPlatform.name;
   late String _anonymous;
   String? _user;
   String _session = _id();
   int? _started;
   Data _flags = {};
+  final Data _configValues = {};
+  int _configVersion = 0;
+  String? _configEtag;
+  Future<void>? _configFetch;
+  int _configLastAttempt = -1;
+  Timer? _configTimer;
   bool _closed = false;
   final _Access _access;
   bool get _enabled => _access.analytics;
@@ -74,6 +84,9 @@ class Pulso with WidgetsBindingObserver {
       String? appVersion,
       String? buildNumber,
       PulsoDeployment deployment = const PulsoDeployment(),
+      String? configKey,
+      Data configDefaults = const {},
+      Duration configRefreshInterval = const Duration(minutes: 5),
       http.Client? client,
       bool? consent,
       bool debug = false,
@@ -97,6 +110,9 @@ class Pulso with WidgetsBindingObserver {
         appVersion, client ?? http.Client(), prefs,
         buildNumber: buildNumber,
         deployment: deployment,
+        configKey: configKey,
+        configDefaults: configDefaults,
+        configRefreshInterval: configRefreshInterval,
         modules: modules ?? PulsoModule.values.toSet());
     p._debug = debug;
     p._excluded = excludeScreens;
@@ -112,6 +128,7 @@ class Pulso with WidgetsBindingObserver {
     }
     if (p.pending + p.pendingFeedback + p.pendingSurveyResponses > 0)
       p._schedule();
+    p._startConfig();
     return p;
   }
 
@@ -119,8 +136,13 @@ class Pulso with WidgetsBindingObserver {
       this._storage,
       {this.buildNumber,
       required this.deployment,
+      this.configKey,
+      Data configDefaults = const {},
+      Duration configRefreshInterval = const Duration(minutes: 5),
       required Set<PulsoModule> modules})
-      : _access = _Access(modules) {
+      : _configDefaults = Map.unmodifiable(configDefaults),
+        _configRefreshInterval = configRefreshInterval.isNegative ? Duration.zero : configRefreshInterval,
+        _access = _Access(modules) {
     _launch = _readLaunch();
     _preexisting = _storage.containsKey('$_key.anon');
     _anonymous = _storage.getString('$_key.anon') ?? _id();
@@ -200,7 +222,6 @@ class Pulso with WidgetsBindingObserver {
       .toList();
   Data get flags => {..._flags, ..._overrides};
   void simulateFlag(String key, [Object? value]) {
-    if (!_debug) return;
     if (value == null) {
       _overrides.remove(key);
     } else {
@@ -208,6 +229,11 @@ class Pulso with WidgetsBindingObserver {
     }
     if (!_closed) _changes.add(null);
   }
+  Data get _context => {
+        'platform': platform,
+        if (appVersion != null) 'appVersion': appVersion,
+        if (buildNumber != null) 'buildNumber': buildNumber
+      };
 
   // The pause a `Retry-After` asked for, in memory only and measured with a monotonic clock.
   Duration _pausedUntil = Duration.zero;
@@ -403,33 +429,6 @@ class Pulso with WidgetsBindingObserver {
       });
   void linkRevenueCat(String id) =>
       _record('alias', {'provider': 'revenuecat', 'externalId': id});
-  Future<void> refreshFlags() async {
-    final id = _anonymous, user = _user;
-    final data = await _post('flags', {
-      'context': {
-        ..._context,
-        'anonymousId': id,
-        if (user != null) 'userId': user
-      }
-    });
-    if (id == _anonymous && user == _user && _access.flags && !_closed) {
-      _flags = data['flags'] as Data;
-      _changes.add(null);
-    }
-  }
-
-  T flag<T>(String name, T fallback) =>
-      flags[name] is T ? flags[name] as T : fallback;
-  String? experiment(String name) {
-    if (_overrides.containsKey(name)) return null;
-    final value = _flags[name];
-    if (value is! String) return null;
-    if (_exposures[name] == value) return value;
-    _exposures[name] = value;
-    track('experiment_exposure', {'experiment': name, 'variant': value});
-    return value;
-  }
-
   /// Records where this app open came from as a `campaign_open` event with only the campaign fields.
   /// Does nothing without analytics consent or when source, medium and campaign are all missing.
   void trackCampaign(PulsoCampaign campaign) {
@@ -540,6 +539,7 @@ class Pulso with WidgetsBindingObserver {
   void close() {
     if (_closed) return;
     _closed = true;
+    _configTimer?.cancel();
     _stopNative();
     _surveyListeners.clear();
     _changes.close();

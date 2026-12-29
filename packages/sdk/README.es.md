@@ -2,7 +2,7 @@
 
 [English](https://github.com/Vdymir/pulso/blob/main/packages/sdk/README.md) · Español
 SDK sin dependencias para Pulso: analítica, sesiones, rendimiento, errores, feature flags,
-feedback y encuestas. Funciona en web, React Native/Expo y Node.
+configuración remota, feedback y encuestas. Funciona en web, React Native/Expo y Node.
 
 ```ts
 import { createPulso } from "@vdymirlabs/pulso";

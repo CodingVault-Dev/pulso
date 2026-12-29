@@ -7,6 +7,7 @@ import { createExpoPulso, PulsoProvider } from "../../expo/index.js";
 const device = vi.hoisted(() => ({ segments: ["users", "[id]"], handlers: new Set(), unsubscribe: vi.fn(), native: null }));
 vi.mock("expo", () => ({ requireOptionalNativeModule: () => device.native }));
 vi.mock("@vdymirlabs/pulso/react", () => import("../src/react.js"));
+vi.mock("@vdymirlabs/pulso/modules", () => import("../src/modules.js"));
 vi.mock("expo-router", () => ({ useSegments: () => device.segments }));
 vi.mock("expo-application", () => ({ nativeApplicationVersion: "3.0", nativeBuildVersion: "9" }));
 vi.mock("expo-device", () => ({ modelName: "Phone" }));
@@ -76,4 +77,28 @@ it("reads the launch from pulso-native so app.start counts from the process", as
   }
   device.native = null;
   expect(sources).toEqual(["process", "sdk_init"]);
+});
+
+it("adds remote config only when asked, with the config key header and no key in the URL", async () => {
+  const server = fakeServer((path) =>
+    path === "/v1/config" ? { json: { version: 1, values: { on: { type: "boolean", value: true } } } } : { json: {} },
+  );
+  const withConfig = createExpoPulso(
+    options({ app: {}, fetch: server.fetch, config: { configKey: "pck_demo", defaults: { on: false } } }),
+  );
+  await withConfig.ready;
+  await withConfig.refreshConfig();
+  expect(withConfig.getBoolean("on")).toBe(true);
+  const call = server.calls.find((c) => c.path === "/v1/config");
+  expect(call.method).toBe("GET");
+  expect(call.headers["x-pulso-config-key"]).toBe("pck_demo");
+  expect(call.key).toBeNull();
+  withConfig.close();
+  // Without the option, the client is the plain one and asks for no config.
+  const before = server.calls.filter((c) => c.path === "/v1/config").length;
+  const plain = createExpoPulso(options({ app: {}, fetch: server.fetch }));
+  await plain.ready;
+  await plain.flush();
+  plain.close();
+  expect(server.calls.filter((c) => c.path === "/v1/config")).toHaveLength(before);
 });

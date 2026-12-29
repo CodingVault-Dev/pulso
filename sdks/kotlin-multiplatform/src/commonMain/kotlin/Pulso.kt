@@ -24,9 +24,12 @@ class Pulso(
     /** App version and build number sent with every event. R8 mappings are matched by both. */
     internal val appVersion: String? = null,
     internal val buildNumber: String? = null,
-    /** The parts of Pulso the app uses. All of them by default. */
     modules: Set<PulsoModule> = PulsoModule.entries.toSet(),
     internal val deployment: PulsoDeployment = PulsoDeployment(),
+    configKey: String? = null,
+    configDefaults: JsonObject = JsonObject(emptyMap()),
+    val configRefreshIntervalMs: Long = 5 * 60_000,
+    configFetch: ConfigFetcher? = null,
     internal val post: (String, String) -> String,
 ) {
     constructor(
@@ -86,6 +89,8 @@ class Pulso(
     private val observers = mutableSetOf<() -> Unit>()
     internal var extras = empty
     internal var flags = empty
+    internal val configFetch = configFetch
+    internal val configState = ConfigState(base.removeSuffix("/v1/"), publicKey, configKey, configDefaults)
     internal val overrides = mutableMapOf<String, JsonElement>()
     internal var customer: String? = null
     internal var subscription: Pair<Boolean, List<String>>? = null
@@ -141,7 +146,11 @@ class Pulso(
                 endpoint.matches(Regex("http://(localhost|127\\.0\\.0\\.1|10\\.0\\.2\\.2)(:\\d+)?(/.*)?"))
         ) { "endpoint must use HTTPS" }
         require(platform.length in 1..80)
-        restored?.let { restore(it) }
+        restored?.let {
+            restore(it)
+            restoreConfig(Json.parseToJsonElement(it).jsonObject)
+        }
+        startConfigRefresh()
     }
 
     fun subscribe(listener: () -> Unit): () -> Unit {
@@ -394,6 +403,7 @@ class Pulso(
 
     fun refreshFlags() = fetchFlags()
 
+
     val allFlags
         get() = JsonObject(flags + overrides)
 
@@ -471,6 +481,7 @@ class Pulso(
     fun close() {
         closed = true
         observers.clear()
+        configState.listeners.clear()
         surveyListeners.clear()
         val hooks = closeHooks.values.toList()
         closeHooks.clear()
