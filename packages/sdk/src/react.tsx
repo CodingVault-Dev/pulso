@@ -1,6 +1,7 @@
 "use client";
 import { type ReactNode, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { BaseClient } from "./compose.js";
+import { type ConfigDefaults, type ConfigValue, type RegisteredConfig, type WidenConfig } from "./config.js";
 import { PulsoContext } from "./context.js";
 import type {
   FeedbackPayload,
@@ -15,6 +16,7 @@ import type {
   SurveyAnswers,
   SurveyOutcomeStatus,
 } from "./types.js";
+import type { ConfigApi } from "./modules/config.js";
 
 export * from "./index.js";
 export { PulsoErrorBoundary } from "./error-boundary.js";
@@ -53,6 +55,36 @@ export function useFlag(key: string, fallback?: FlagValue): FlagValue | undefine
     [client, key, fallback],
   );
   return useSyncExternalStore(client.subscribe, get, get);
+}
+
+/** The client methods the config hooks need. `config()` from `@vdymirlabs/pulso/modules` provides them. */
+type ConfigClient = Pick<
+  ConfigApi,
+  "getValue" | "getBoolean" | "getString" | "getNumber" | "getJson" | "getValues" | "onConfigChange"
+>;
+
+const useConfigApi = (): ConfigClient => {
+  const client = usePulso();
+  const api = client as Partial<ConfigClient>;
+  if (!api.getValues) throw new Error("The config hooks need the config() module");
+  return api as ConfigClient;
+};
+
+/** Subscribe to every config value: the defaults overlaid with what the server published. */
+export const useConfigValues = (): Readonly<ConfigDefaults> => {
+  const api = useConfigApi();
+  return useSyncExternalStore(api.onConfigChange, api.getValues, api.getValues);
+};
+
+/** Subscribe to one config value and rerender only when it changes. Needs the `config()` module. */
+export function useConfig<K extends Extract<keyof RegisteredConfig, string>>(
+  key: K,
+): string extends keyof RegisteredConfig ? ConfigValue | undefined : RegisteredConfig[K];
+export function useConfig<T extends ConfigValue>(key: string, fallback: T): WidenConfig<T>;
+export function useConfig(key: string, fallback?: ConfigValue): ConfigValue | undefined {
+  const api = useConfigApi();
+  const get = useCallback(() => (fallback === undefined ? api.getValue(key) : api.getValue(key, fallback)), [api, key, fallback]);
+  return useSyncExternalStore(api.onConfigChange, get, get);
 }
 
 /** Record a screen view on mount and whenever the name changes. */

@@ -16,6 +16,9 @@ Future<void> main() async {
       releaseId: 'demo-1.0.0',
       environment: 'development',
     ),
+    // Remote config stays offline unless this per-app/environment key is supplied.
+    configKey: 'pck_demo',
+    configDefaults: {'checkout-new': false, 'welcome': 'Hello'},
     captureUnhandled: true,
   );
   // Crashes and ANRs (Android), crashes and hangs (iOS) of earlier runs.
@@ -58,6 +61,7 @@ class DemoHome extends StatelessWidget {
                 },
                 child: const Text('Send demo event'),
               ),
+              Text('Checkout: ${client.getBoolean('checkout-new')} · ${client.getString('welcome')}'),
               // A survey whose trigger is checkout_completed opens in a bottom sheet.
               ElevatedButton(
                 onPressed: () => client.track('checkout_completed'),

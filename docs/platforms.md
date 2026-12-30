@@ -18,6 +18,41 @@ Pass `deployment` to every client to record the [release, deployment and environ
 
 An app that only needs part of Pulso, such as errors, passes [`modules`](modules.md#install-only-what-you-use) when it creates the client.
 
+### Remote config
+
+Remote config is opt-in and separate from experiment flags. Pass the per-app, per-environment `pck_…` key to `PulsoConfig`; clients without this option make no config requests. Values are available from typed actor getters and fall back to local defaults:
+
+```swift
+let client = try Pulso(
+  publicKey: "pk_demo",
+  endpoint: URL(string: "https://example.invalid")!,
+  config: PulsoConfig(
+    configKey: "pck_demo",
+    defaults: ["checkout-new": false, "greeting": "Hello", "max-items": 3, "theme": ["dark": true]]
+  )
+)
+
+let enabled = await client.configBoolean("checkout-new")
+let greeting = await client.configString("greeting")
+let maxItems = await client.configNumber("max-items")
+let theme = await client.configJSON("theme") as? [String: Bool]
+await client.refreshConfig()
+```
+
+In Android, the options are parameters of the client. [Flutter](remote-config-flutter.md) and [Kotlin Multiplatform](../sdks/kotlin-multiplatform/README.md#remote-config) have their own guides:
+
+```kotlin
+val client = Pulso(
+    publicKey = "pk_demo",
+    endpoint = "https://example.invalid",
+    directory = context.filesDir,
+    configKey = "pck_demo",
+    configDefaults = mapOf("checkout-new" to false, "greeting" to "Hello"),
+)
+val enabled = client.getBoolean("checkout-new")
+val greeting = client.getString("greeting")
+```
+
 ## Retries and rate limits
 
 Every client keeps events, feedback and survey outcomes on the device until the server takes them. When it answers 429 or 503 with a `Retry-After` in whole seconds, the client sends nothing from those queues until that time passes, one hour at most. This includes `flush()`, size-triggered and background flushes; `flush()` reports that not everything was sent where it returns a boolean. Sending resumes by itself, except in Kotlin Multiplatform, where your next scheduled `flush()` sends again. Flags and survey fetches are not affected. The pause lives in memory, so a restart clears it, and a missing or invalid value, such as a date, keeps the usual retry schedule.

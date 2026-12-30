@@ -51,6 +51,7 @@ internal fun Pulso.save() =
                     put("surveyOutbox", JsonArray(surveyOutbox))
                     put("surveysDone", JsonArray(surveysDone.sorted().map { JsonPrimitive(it) }))
                 }
+                configSnapshotForStorage()?.let { put("configs", it) }
             }
             .toString()
             // The events go last and only the new ones are encoded: this runs for every event recorded.

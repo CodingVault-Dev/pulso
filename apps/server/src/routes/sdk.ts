@@ -20,7 +20,7 @@ export const sdkRoutes = (
       status: 204,
       headers: {
         ...corsHeaders,
-        "access-control-allow-methods": "POST,OPTIONS",
+        "access-control-allow-methods": "GET,POST,OPTIONS",
         "access-control-max-age": "86400",
         ...(c.header("access-control-request-headers")
           ? { "access-control-allow-headers": c.header("access-control-request-headers") as string }

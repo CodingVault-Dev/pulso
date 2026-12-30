@@ -769,6 +769,75 @@
         }
       }
     },
+    "/v1/config": {
+      "get": {
+        "operationId": "config",
+        "security": [
+          {
+            "configKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-pulso-config-key",
+            "in": "header",
+            "required": true,
+            "description": "Public key of one app environment (pck_… )",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "required": false,
+            "description": "Return 304 when the ETag still matches",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active configuration of the app environment: version and enabled values only",
+            "headers": {
+              "ETag": {
+                "description": "Strong ETag of the response body",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "const": "ETag"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/config.json"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "headers": {
+              "ETag": {
+                "description": "Strong ETag of the response body",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked config key"
+          }
+        }
+      }
+    },
     "/v1/traces": {
       "post": {
         "operationId": "otlpTraces",
@@ -996,6 +1065,11 @@
         "type": "apiKey",
         "in": "header",
         "name": "x-pulso-key"
+      },
+      "configKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-pulso-config-key"
       }
     }
   }

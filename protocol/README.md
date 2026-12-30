@@ -6,6 +6,10 @@ POST UTF-8 JSON over HTTPS with the public key in the key query parameter or x-p
 
 Flags use a string context and optional etag in the body. Keep cached values scoped to that context. Feedback accepts a message that is nonempty after trimming. Screenshots have an 8,000,000 character limit. The feedback envelope limit is 10 MB. Use opaque IDs and clear cached identity on logout. RevenueCat amounts come from server webhooks only.
 
+## Remote config
+
+`GET /v1/config` reads the active Remote Config snapshot of one app environment. Send the environment's public config key (`pck_…`) only in the `x-pulso-config-key` header; never use an app public key (`pk_…`), admin credentials, a query parameter or an environment selector. Unknown and revoked keys return 401. The response is `{version, values}` where `values` maps key names to `{type, value}` with `type` in `boolean`, `string`, `number` or `json` (an object or an array). Only enabled values are included; version `0` is `{version:0, values:{}}`. The server sends a strong `ETag`; send it back in `If-None-Match` (weak tags and lists are accepted) to get 304 with an empty body. Take the last 200 even when its `version` is lower: the server may have been restored from a backup. Both 200 and 304 expose `ETag` through CORS and allow any origin. See [remote-config.md](../docs/remote-config.md) for the admin publishing contract and the generated [config.json](schemas/config.json) schema.
+
 ## Throttling
 
 A server can limit how many events per minute each app stores. Over the limit, `/v1/ingest`, `/v1/feedback` and `/v1/surveys/responses` answer 429 with `{ "error": "rate limit exceeded" }` and `Retry-After`, a whole number of seconds from 1 to 3600. The server refuses the request before it reads the body, so nothing in it was stored.

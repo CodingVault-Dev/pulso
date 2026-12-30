@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "values": {
+    "paywall_title": { "type": "string", "value": "Pro", "enabled": true },
+    "hidden": { "type": "boolean", "value": false, "enabled": false }
+  }
+}

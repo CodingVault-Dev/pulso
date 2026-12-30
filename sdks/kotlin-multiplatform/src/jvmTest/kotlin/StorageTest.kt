@@ -18,6 +18,7 @@ class StorageTest {
         val text = assertNotNull(state)
         // The same text as encoding the whole state at once, with the events last.
         assertEquals(Json.parseToJsonElement(text).toString(), text)
+        assertEquals(1, Regex("\"events\":").findAll(text).count(), "saved state has one events member")
         assertTrue(text.endsWith(",\"events\":" + JsonArray(sdk.events) + "}"))
     }
 

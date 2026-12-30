@@ -8,6 +8,7 @@ import * as Updates from "expo-updates";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import { createPulso, PulsoProvider as Provider } from "@vdymirlabs/pulso/react";
+import { analytics, config as configModule, createClient, errors, feedback, flags, performance } from "@vdymirlabs/pulso/modules";
 
 /** What pulso-native knows about this launch. Null without it (Expo Go, web), or after a JavaScript reload. */
 function readLaunch() {
@@ -19,12 +20,12 @@ function readLaunch() {
 }
 
 export function createExpoPulso(options) {
-  const { autoTrack = true, storage = AsyncStorage, ...config } = options;
+  const { autoTrack = true, storage = AsyncStorage, config, ...rest } = options;
   const enabled = (key) => autoTrack !== false && autoTrack[key] !== false;
   let current;
-  const client = createPulso({
+  const base = {
     launch: readLaunch(),
-    ...config,
+    ...rest,
     storage,
     appState: AppState,
     app: {
@@ -34,11 +35,11 @@ export function createExpoPulso(options) {
       updateId: Updates.updateId,
       runtimeVersion: Updates.runtimeVersion,
       channel: Updates.channel,
-      ...config.app,
+      ...(rest.app ?? {}),
     },
-    device: { ...(enabled("device") && { model: Device.modelName, os: Platform.Version }), ...config.device },
+    device: { ...(enabled("device") && { model: Device.modelName, os: Platform.Version }), ...(rest.device ?? {}) },
     connectivity:
-      config.connectivity ??
+      rest.connectivity ??
       (enabled("network")
         ? (notify) =>
             NetInfo.addEventListener((state) => {
@@ -51,10 +52,10 @@ export function createExpoPulso(options) {
             })
         : undefined),
     integrations: [
-      ...(config.integrations ?? []),
+      ...(rest.integrations ?? []),
       (sdk) => {
         let live = true;
-        const key = "pulso:install:" + config.publicKey;
+        const key = "pulso:install:" + rest.publicKey;
         let checking = false;
         const install = () => {
           if (!enabled("install") || checking || !sdk.getConsent().analytics) return;
@@ -89,7 +90,22 @@ export function createExpoPulso(options) {
         };
       },
     ],
-  });
+  };
+  // Remote config is opt-in: without `config` the client is the plain one, with no extra requests. With it, the client
+  // has the modules of `createPulso` and one more.
+  const client = config
+    ? createClient({
+        ...base,
+        modules: [
+          analytics(),
+          errors(),
+          performance(),
+          flags(rest.defaults ? { defaults: rest.defaults } : {}),
+          feedback(),
+          configModule(config),
+        ],
+      })
+    : createPulso(base);
   tracking.set(client, autoTrack);
   return client;
 }

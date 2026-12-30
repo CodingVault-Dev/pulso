@@ -18,6 +18,41 @@ Pasa `deployment` a cualquier cliente para registrar la [versión lógica, el de
 
 Una app que solo necesita una parte de Pulso, como los errores, pasa [`modules`](modules.es.md#instala-solo-lo-que-usas) al crear el cliente.
 
+### Configuración remota
+
+La configuración remota es opcional y distinta de las flags de experimentos. Pasa la clave `pck_…` de la app y el entorno a `PulsoConfig`; sin esta opción, el cliente no consulta la configuración. Los valores están disponibles con getters tipados del actor y usan valores predeterminados locales:
+
+```swift
+let client = try Pulso(
+  publicKey: "pk_demo",
+  endpoint: URL(string: "https://example.invalid")!,
+  config: PulsoConfig(
+    configKey: "pck_demo",
+    defaults: ["checkout-new": false, "greeting": "Hello", "max-items": 3, "theme": ["dark": true]]
+  )
+)
+
+let enabled = await client.configBoolean("checkout-new")
+let greeting = await client.configString("greeting")
+let maxItems = await client.configNumber("max-items")
+let theme = await client.configJSON("theme") as? [String: Bool]
+await client.refreshConfig()
+```
+
+En Android, las opciones son parámetros del cliente. [Flutter](remote-config-flutter.es.md) y [Kotlin Multiplatform](../sdks/kotlin-multiplatform/README.md#remote-config) tienen sus propias guías:
+
+```kotlin
+val client = Pulso(
+    publicKey = "pk_demo",
+    endpoint = "https://example.invalid",
+    directory = context.filesDir,
+    configKey = "pck_demo",
+    configDefaults = mapOf("checkout-new" to false, "greeting" to "Hello"),
+)
+val enabled = client.getBoolean("checkout-new")
+val greeting = client.getString("greeting")
+```
+
 ## Reintentos y límites de peticiones
 
 Cada cliente guarda en el dispositivo los eventos, los comentarios y los resultados de encuestas hasta que el servidor los acepta. Cuando responde 429 o 503 con un `Retry-After` en segundos enteros, el cliente no envía nada de esas colas hasta que pasa ese tiempo, una hora como máximo. Esto incluye `flush()` y los envíos por tamaño y en segundo plano; `flush()` indica que no se envió todo en los clientes donde devuelve un booleano. El envío se reanuda solo, salvo en Kotlin Multiplatform, donde vuelve a enviar tu siguiente `flush()` programado. Las flags y la consulta de encuestas no se ven afectadas. La pausa está en memoria, así que un reinicio la borra, y un valor ausente o no válido, como una fecha, mantiene los reintentos habituales.

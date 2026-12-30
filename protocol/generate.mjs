@@ -119,6 +119,27 @@ paths["/v1/updates/{appId}/assets/{name}"] = {
     },
   },
 };
+const configBody = { schema: { $ref: "./schemas/config.json" } };
+const etagHeader = { description: "Strong ETag of the response body", schema: { type: "string" } };
+paths["/v1/config"] = {
+  get: {
+    operationId: "config",
+    security: [{ configKey: [] }],
+    parameters: [
+      header("x-pulso-config-key", true, "Public key of one app environment (pck_… )"),
+      header("if-none-match", false, "Return 304 when the ETag still matches"),
+    ],
+    responses: {
+      200: {
+        description: "Active configuration of the app environment: version and enabled values only",
+        headers: { ETag: etagHeader, "Access-Control-Expose-Headers": { schema: { const: "ETag" } } },
+        content: { "application/json": configBody },
+      },
+      304: { description: "Not modified", headers: { ETag: etagHeader } },
+      401: { description: "Missing, invalid or revoked config key" },
+    },
+  },
+};
 /** OTLP/HTTP for backends, with their own credentials. The bodies are the messages of opentelemetry-proto, in Protobuf. */
 const protobuf = (description, extra = {}) => ({ description, content: { "application/x-protobuf": {} }, ...extra });
 const later = { headers: { "Retry-After": { description: "Seconds to wait", schema: { type: "integer", minimum: 1 } } } };
@@ -154,6 +175,7 @@ emit("openapi.yaml", {
       queryKey: { type: "apiKey", in: "query", name: "key" },
       backendCredential: { type: "http", scheme: "bearer", description: "The credential of a backend (otlp_…)" },
       headerKey: { type: "apiKey", in: "header", name: "x-pulso-key" },
+      configKey: { type: "apiKey", in: "header", name: "x-pulso-config-key" },
     },
   },
 });

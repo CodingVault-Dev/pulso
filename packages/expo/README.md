@@ -101,6 +101,29 @@ export const pulso = createExpoPulso({
 
 Storage defaults to AsyncStorage. Pass `storage: mmkvStorage(mmkv)` from `@vdymirlabs/pulso` for synchronous writes that survive a crash. For native crashes, Android ANRs and iOS hangs, add `nativeCrashes()` from [`@vdymirlabs/pulso-native`](https://www.npmjs.com/package/@vdymirlabs/pulso-native).
 
+### Remote config
+
+Opt-in. Pass `config` to `createExpoPulso` and the client reads the values the dashboard publishes for your app and environment, with typed getters that never throw and fall back to your defaults:
+
+```ts
+import { createExpoPulso } from "@vdymirlabs/pulso-expo";
+
+export const pulso = createExpoPulso({
+  endpoint: "https://pulso.example.invalid",
+  publicKey: "pk_demo",
+  config: {
+    configKey: "pck_demo", // the app/environment key from Remote Config, shown once
+    defaults: { "checkout-new": false, greeting: "Hello", theme: { dark: true } },
+  },
+});
+
+pulso.getBoolean("checkout-new"); // boolean, false when unknown
+pulso.getString("greeting"); // string, "" when unknown
+pulso.getJson<{ dark?: boolean }>("theme", {}); // object or array, undefined when unknown
+```
+
+The config key is public, starts with `pck_` and is specific to this app and environment, so development, preview and production never share values. Any other key disables config without network requests. With it, the client keeps events, errors, performance, flags and feedback as before. Without it, the client is the plain one and asks for no config. It caches the snapshot and ETag in storage per endpoint, app and config key — the key itself is never stored or logged — revalidates with `If-None-Match`, refreshes at startup, on foreground and every five minutes (`config.refreshIntervalMs`, zero to never poll), and dedupes concurrent refreshes. Read the values in components with `useConfig` and `useConfigValues` from `@vdymirlabs/pulso/react`.
+
 ### Performance and tracing
 
 `app.start` comes from the provider (`startup`). It counts from the start of the process when [`@vdymirlabs/pulso-native`](https://www.npmjs.com/package/@vdymirlabs/pulso-native) is installed, and from the creation of the client otherwise (Expo Go). `performance.instrumentFetch: true` records every `fetch` call as an `http.request` span, except Pulso's own traffic. `performance.tracePropagationTargets` lists the origins that receive a W3C `traceparent` header so your backend can join the trace; it is empty by default, so no request carries trace headers unless you opt in. See [one trace from the app to the backend](https://pulso.vdymirlabs.com/docs/reference/distributed-traces/). To measure a screen until it shows its content, start a `screen.load` span and end it yourself:

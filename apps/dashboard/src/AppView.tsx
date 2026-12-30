@@ -20,6 +20,7 @@ import { OtaTab } from "./tabs/Ota.tsx";
 import { OverviewTab } from "./tabs/Overview.tsx";
 import { PerformanceTab } from "./tabs/Performance.tsx";
 import { PrivacyTab } from "./tabs/Privacy.tsx";
+import { RemoteConfigTab } from "./tabs/RemoteConfig.tsx";
 import { RetentionTab } from "./tabs/Retention.tsx";
 import { ReleaseViews } from "./tabs/releases/ReleaseViews.tsx";
 import { ReportsTab } from "./tabs/Reports.tsx";
@@ -113,6 +114,7 @@ const groups: { label: string | null; sections: AppSection[] }[] = [
         Component: ExperimentsTab,
       },
       { id: "flags", en: "Flags", es: "Flags", needs: ["flags"], Component: FlagsTab },
+      { id: "config", en: "Remote Config", es: "Configuración remota", Component: RemoteConfigTab },
     ],
   },
   {

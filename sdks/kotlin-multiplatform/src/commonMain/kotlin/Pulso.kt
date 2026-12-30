@@ -27,6 +27,10 @@ class Pulso(
     /** The parts of Pulso the app uses. All of them by default. */
     modules: Set<PulsoModule> = PulsoModule.entries.toSet(),
     internal val deployment: PulsoDeployment = PulsoDeployment(),
+    configKey: String? = null,
+    configDefaults: JsonObject = JsonObject(emptyMap()),
+    val configRefreshIntervalMs: Long = 5 * 60_000,
+    configFetch: ConfigFetcher? = null,
     internal val post: (String, String) -> String,
 ) {
     constructor(
@@ -86,6 +90,8 @@ class Pulso(
     private val observers = mutableSetOf<() -> Unit>()
     internal var extras = empty
     internal var flags = empty
+    internal val configFetch = configFetch
+    internal val configState = ConfigState(base.removeSuffix("/v1/"), publicKey, configKey, configDefaults)
     internal val overrides = mutableMapOf<String, JsonElement>()
     internal var customer: String? = null
     internal var subscription: Pair<Boolean, List<String>>? = null
@@ -141,7 +147,10 @@ class Pulso(
                 endpoint.matches(Regex("http://(localhost|127\\.0\\.0\\.1|10\\.0\\.2\\.2)(:\\d+)?(/.*)?"))
         ) { "endpoint must use HTTPS" }
         require(platform.length in 1..80)
-        restored?.let { restore(it) }
+        restored?.let {
+            restore(it)
+            restoreConfig(Json.parseToJsonElement(it).jsonObject)
+        }
     }
 
     fun subscribe(listener: () -> Unit): () -> Unit {
@@ -471,6 +480,7 @@ class Pulso(
     fun close() {
         closed = true
         observers.clear()
+        configState.listeners.clear()
         surveyListeners.clear()
         val hooks = closeHooks.values.toList()
         closeHooks.clear()
@@ -519,7 +529,7 @@ class Pulso(
 
     /**
      * Send one event batch and pending messages. The host schedules retries. Returns false without
-     * sending while a `Retry-After` pause lasts.
+     * sending while a `Retry-After` pause lasts. Also refreshes Remote Config when its interval has passed.
      */
-    fun flush() = sendQueues()
+    fun flush() = sendQueues().also { if (configRefreshIntervalMs > 0) foreground() }
 }

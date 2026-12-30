@@ -11,6 +11,8 @@ enum class PulsoModule {
     /** Startup, screens, requests and spans. It also needs analytics consent. */
     PERFORMANCE,
     FLAGS,
+    /** Remote config values read with the public config key (`pck_…`). */
+    CONFIG,
     /** Messages from people. Surveys also need [ANALYTICS]. */
     FEEDBACK,
     /** When sessions start and end, for crash-free rates in an app without [ANALYTICS], which has them already. */
@@ -43,6 +45,9 @@ internal class Access(private val modules: Set<PulsoModule>) {
 
     val flags
         get() = identity && PulsoModule.FLAGS in modules
+
+    val config
+        get() = PulsoModule.CONFIG in modules
 
     val feedback
         get() = identity && PulsoModule.FEEDBACK in modules

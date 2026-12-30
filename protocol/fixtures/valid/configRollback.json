@@ -1,0 +1,5 @@
+{
+  "toVersion": 2,
+  "message": "Revert to stable",
+  "expectedVersion": 3
+}

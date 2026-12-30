@@ -9,6 +9,7 @@ export type * from "./api/backend-logs.ts";
 export type * from "./api/backend-traces.ts";
 export type * from "./api/distributed-traces.ts";
 export type * from "./api/cohorts.ts";
+export type * from "./api/config.ts";
 export type * from "./api/errors.ts";
 export type * from "./api/experiments.ts";
 export type * from "./api/issue-fix.ts";

@@ -16,6 +16,31 @@ while (pulso.pending > 0 && pulso.flush()) { /* drain acknowledged batches */ }
 
 The host schedules flushing and retries. The queue holds the latest 1,000 events. Calling setConsent(false) erases queued events and identity. The shared client covers tracking, screens, identity, consent, flags, experiments, feedback, surveys, performance, errors and RevenueCat identity. An app that only needs some of that passes them, for example `modules = setOf(PulsoModule.ERRORS)`. See [Modules](../../docs/modules.md#install-only-what-you-use). Pass `deployment = PulsoDeployment(releaseId = "checkout-2.4.0")` to record the [release and deployment](../../docs/deployment-context.md) of each event.
 
+## Remote Config
+
+Remote Config is opt-in: pass `PulsoModule.CONFIG`, a `pck_…` app/environment key, and (optionally) typed JSON defaults. Supply `configFetch` as the host's GET adapter; it receives the `/v1/config` URL and request headers and must return status, body, and ETag, including 304. Creating the client never uses the network. Call `refreshConfig()` on the worker right after creating it, and `foreground()` when the app comes back (autocapture does it for you). `flush()` also refreshes when `configRefreshIntervalMs` (five minutes by default, zero to never do it) has passed. Each call runs on the calling thread. The cache is stored in the client's existing persisted state under a hash of endpoint, app key, and config key. Invalid keys or an omitted module make no config requests.
+
+```kotlin
+import dev.pulso.shared.*
+
+val pulso = Pulso(
+    endpoint = "https://example.invalid",
+    publicKey = "pk_demo",
+    platform = "ios",
+    restored = savedState,
+    persist = { state -> saveState(state) },
+    modules = setOf(PulsoModule.ANALYTICS, PulsoModule.CONFIG),
+    configKey = "pck_demo",
+    configDefaults = buildJsonObject { put("checkout-new", false) },
+    configFetch = hostConfigGet,
+    post = hostPost,
+)
+pulso.refreshConfig() // on the worker; until it answers, getters use the cache or the defaults
+val enabled = pulso.getBoolean("checkout-new")
+```
+
+The host adapter must keep the config key in `x-pulso-config-key`, send `If-None-Match` when provided, and never put the key in a URL or logs. `getBoolean`, `getString`, `getNumber`, `getJson`, `getValue`, `getValues`, `onConfigChange`, `refreshConfig` and `foreground` are available on the shared client.
+
 ## Surveys
 
 Surveys are headless: the app draws them. They need analytics consent. `surveys()` returns the surveys this person may see and fetches through `post` when its cache is older than 5 minutes. `onSurvey { survey -> … }` returns a remover and fires a survey whose trigger the app tracks, at most once per process: right after `track` when the surveys are fresh, otherwise at the next `flush()` or `surveys()` call. Record outcomes with `surveyShown(id)`, `dismissSurvey(id)` and `completeSurvey(id, mapOf("nps" to 9))`. They return a `Boolean` like `feedback`, and `flush()` keeps sending them from the snapshot (`pendingSurveyResponses`). See [Surveys](../../docs/surveys.md).

@@ -57,6 +57,8 @@ const parseJson = (text: string): unknown => {
 
 export interface Transport {
   post(path: string, body: unknown, opts?: { keepalive?: boolean }): Promise<Reply>;
+  /** GET without a body and without the app key in the query: the caller passes its own headers, such as the config key. */
+  get(path: string, opts?: { headers?: Record<string, string> }): Promise<Reply & { etag?: string }>;
   /** Milliseconds left of the pause the server asked for with `Retry-After`, or 0. */
   pausedMs(): number;
   close(): void;
@@ -139,6 +141,31 @@ export const createTransport = (opts: {
         }
         const data = res.status === 204 ? null : parseJson(await res.text());
         return { status: res.status, ok: res.ok, data };
+      } catch (e) {
+        if (timedOut) throw new TimeoutError(`request timed out at ${path}`);
+        throw e;
+      } finally {
+        clearTimeout(timer);
+        controllers.delete(controller);
+      }
+    },
+    async get(path, { headers = {} } = {}) {
+      if (closed) throw new PulsoClosedError();
+      const controller = new AbortController();
+      let timedOut = false;
+      const timer = unref(
+        setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, REQUEST_TIMEOUT_MS),
+      );
+      controllers.add(controller);
+      try {
+        const res = await opts.fetch(`${opts.endpoint}${path}`, { method: "GET", headers, signal: controller.signal });
+        // A 304 answers without a body: what the cache holds is already the server's version.
+        const data = res.status === 304 || res.status === 204 ? null : parseJson(await res.text());
+        const etag = res.headers?.get("etag");
+        return { status: res.status, ok: res.ok, data, ...(typeof etag === "string" ? { etag } : {}) };
       } catch (e) {
         if (timedOut) throw new TimeoutError(`request timed out at ${path}`);
         throw e;

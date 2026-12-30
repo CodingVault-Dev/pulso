@@ -1,0 +1,5 @@
+{
+  "key": "bad key",
+  "type": "boolean",
+  "defaultValue": "yes"
+}

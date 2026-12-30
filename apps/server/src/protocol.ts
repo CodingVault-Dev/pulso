@@ -11,6 +11,13 @@ import {
   backendTracesSchema,
 } from "./backend-trace-schemas.ts";
 import { distributedTraceSchema } from "./distributed-trace-schemas.ts";
+import {
+  configKeySchema,
+  configPublishSchema,
+  configRollbackSchema,
+  configSdkSchema,
+  configSnapshotSchema,
+} from "./remote-config-schemas.ts";
 import { eventSchema, batchSchema, feedbackSchema } from "./ingest.ts";
 import { incidentImpactSchema, issueServiceIncidentsSchema } from "./incident-impact-schemas.ts";
 import { issueDiagnosticSchema } from "./issue-diagnostic-schemas.ts";
@@ -68,6 +75,13 @@ export const contracts = {
   /** The signed manifest of an Expo OTA update, and the body of the admin route POST /api/apps/:appId/ota/updates. */
   otaManifest: otaManifestSchema,
   otaPublish: otaPublishSchema,
+  /** GET /v1/config response. */
+  config: configSdkSchema,
+  /** Admin key definition, publish/rollback bodies and internal snapshot. */
+  configKey: configKeySchema,
+  configPublish: configPublishSchema,
+  configRollback: configRollbackSchema,
+  configSnapshot: configSnapshotSchema,
   /** The body of the admin route PUT /api/apps/:appId/ota/updates/:id/rollout. */
   otaRollout: otaRolloutSchema,
   /** The body of the admin route PUT /api/apps/:appId/ota/policies/:channel. */

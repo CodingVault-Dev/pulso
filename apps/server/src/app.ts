@@ -28,6 +28,7 @@ import { registryRoutes } from "./routes/registry.ts";
 import { releaseComparisonRoutes } from "./routes/release-comparison.ts";
 import { releaseRecommendationRoutes } from "./routes/release-recommendation.ts";
 import { reportRoutes } from "./routes/reports.ts";
+import { remoteConfigRoutes } from "./routes/remote-config.ts";
 import { sdkRoutes } from "./routes/sdk.ts";
 import { serviceIncidentRoutes } from "./routes/service-incidents.ts";
 import { surveyRoutes } from "./routes/surveys.ts";
@@ -53,6 +54,7 @@ const routeGroups = [
   userRoutes,
   feedbackRoutes,
   flagRoutes,
+  remoteConfigRoutes,
   reportRoutes,
   alertRoutes,
   cohortRoutes,

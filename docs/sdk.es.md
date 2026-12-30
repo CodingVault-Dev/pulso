@@ -147,26 +147,28 @@ Después guarda el valor actual. Sin `app.version` no hay detección de instalac
 
 ## API
 
-| Método                                                                              | Qué hace                                                                                          |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `track(name, props?)` / `screen(name, props?)`                                      | Evento o vista de pantalla                                                                        |
-| `setSuperProperties(props)`                                                         | Propiedades que se añaden a todos los eventos                                                     |
-| `trackCampaign(campaign)`, `campaignFromUrl(url)`                                   | Registra de dónde vino una apertura ([atribución](attribution.es.md))                             |
-| `identify(userId \| null, traits?)`                                                 | Asocia el usuario (lo anónimo previo pasa a ser suyo) y reevalúa los flags                        |
-| `reset()`                                                                           | Cierre de sesión: nuevo id anónimo y nueva sesión                                                 |
-| `linkRevenueCat(appUserId)`                                                         | Une con RevenueCat si su id no coincide con el tuyo                                               |
-| `getFlag(key, fallback?)` / `isEnabled(key)` / `subscribe(fn)`                      | Feature flags                                                                                     |
-| `captureException(err, { fatal, tags, extra, fingerprint })` / `captureMessage`     | Errores                                                                                           |
-| `addBreadcrumb({ category, message, data })`                                        | Contexto para el próximo error                                                                    |
-| `startSpan(name).end()` / `measure(name, fn)` / `recordMetric(name, value, unit)`   | Rendimiento                                                                                       |
-| `markAppReady({ startedAt? })`                                                      | Tiempo de arranque ([`app.start`](performance.es.md#arranque-de-la-app))                          |
-| `beginSpan(name, attrs?, parent?)` / `span.child(name)` / `startScreenLoad(screen)` | Spans en una traza W3C. Ver [rendimiento](performance.es.md)                                      |
-| `startRequest(method, url, parent?)`                                                | Mide una petición; añade `headers` y llama a `end(status)`                                        |
-| `sendFeedback` / `requestFeature` / `reportBug`                                     | Feedback; sin red queda en cola y devuelve `{ queued: true }`                                     |
-| `surveys()` / `onSurvey(fn)`                                                        | Encuestas que mostrar, o abrir una cuando `track` registra su evento ([encuestas](surveys.es.md)) |
-| `surveyShown(id)` / `dismissSurvey(id)` / `completeSurvey(id, answers)`             | Resultado de una encuesta: `"sent"`, `"queued"`, `"dropped"` o `"ignored"`                        |
-| `setAnalytics(bool)` / `setErrorReporting(bool)`                                    | Consentimiento en caliente (al desactivar, se borra lo pendiente)                                 |
-| `flush({ keepalive? })` / `close()`                                                 | Enviar ya / liberar                                                                               |
+| Método                                                                                 | Qué hace                                                                                            |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `track(name, props?)` / `screen(name, props?)`                                         | Evento o vista de pantalla                                                                          |
+| `setSuperProperties(props)`                                                            | Propiedades que se añaden a todos los eventos                                                       |
+| `trackCampaign(campaign)`, `campaignFromUrl(url)`                                      | Registra de dónde vino una apertura ([atribución](attribution.es.md))                               |
+| `identify(userId \| null, traits?)`                                                    | Asocia el usuario (lo anónimo previo pasa a ser suyo) y reevalúa los flags                          |
+| `reset()`                                                                              | Cierre de sesión: nuevo id anónimo y nueva sesión                                                   |
+| `linkRevenueCat(appUserId)`                                                            | Une con RevenueCat si su id no coincide con el tuyo                                                 |
+| `getFlag(key, fallback?)` / `isEnabled(key)` / `subscribe(fn)`                         | Feature flags                                                                                       |
+| `getValue(key)` / `getBoolean(key, fallback?)` / `getString` / `getNumber` / `getJson` | Configuración remota. Requiere el módulo `config()`: `createClient` o `createExpoPulso({ config })` |
+| `getValues()` / `onConfigChange(fn)` / `refreshConfig()`                               | Listar los valores, observar cambios o pedir de nuevo al servidor                                   |
+| `captureException(err, { fatal, tags, extra, fingerprint })` / `captureMessage`        | Errores                                                                                             |
+| `addBreadcrumb({ category, message, data })`                                           | Contexto para el próximo error                                                                      |
+| `startSpan(name).end()` / `measure(name, fn)` / `recordMetric(name, value, unit)`      | Rendimiento                                                                                         |
+| `markAppReady({ startedAt? })`                                                         | Tiempo de arranque ([`app.start`](performance.es.md#arranque-de-la-app))                            |
+| `beginSpan(name, attrs?, parent?)` / `span.child(name)` / `startScreenLoad(screen)`    | Spans en una traza W3C. Ver [rendimiento](performance.es.md)                                        |
+| `startRequest(method, url, parent?)`                                                   | Mide una petición; añade `headers` y llama a `end(status)`                                          |
+| `sendFeedback` / `requestFeature` / `reportBug`                                        | Feedback; sin red queda en cola y devuelve `{ queued: true }`                                       |
+| `surveys()` / `onSurvey(fn)`                                                           | Encuestas que mostrar, o abrir una cuando `track` registra su evento ([encuestas](surveys.es.md))   |
+| `surveyShown(id)` / `dismissSurvey(id)` / `completeSurvey(id, answers)`                | Resultado de una encuesta: `"sent"`, `"queued"`, `"dropped"` o `"ignored"`                          |
+| `setAnalytics(bool)` / `setErrorReporting(bool)`                                       | Consentimiento en caliente (al desactivar, se borra lo pendiente)                                   |
+| `flush({ keepalive? })` / `close()`                                                    | Enviar ya / liberar                                                                                 |
 
 Hooks de React: `PulsoProvider`, `usePulso`, `useFlag`, `useFlags`, `useScreen`, `useTrack`,
 `useFeedback`, `useFeatureRequest`, `useBugReport` (`send` nunca rechaza; `state`:
@@ -182,6 +184,11 @@ declare module "@vdymirlabs/pulso" {
   }
 }
 ```
+
+### Configuración remota
+
+Valores que el dashboard publica por app y entorno, al margen de los flags. Añade el módulo `config()` a
+`createClient`, o pasa `config` a `createExpoPulso`. Consulta [Remote Config en tu app](remote-config-sdk.es.md).
 
 ## Privacidad y control de volumen
 
@@ -211,11 +218,17 @@ JSON. Así son _simple requests_: el navegador no hace preflight CORS.
 
 Con `compression: true` la ingesta puede añadir `&gzip=1` y enviar bytes gzip. Actualiza primero el servidor.
 
-| Ruta           | Cuerpo                                              | Respuesta                                   |
-| -------------- | --------------------------------------------------- | ------------------------------------------- |
-| `/v1/ingest`   | `{ device?, events: PulsoEvent[] }` (≤ 200, ≤ 1 MB) | `{ accepted, rejected }`                    |
-| `/v1/flags`    | `{ context, etag? }`                                | `{ flags, etag }` o `{ notModified: true }` |
-| `/v1/feedback` | `{ id, kind, message, … }`                          | `{ id }` o `422 { message }`                |
+| Ruta           | Cuerpo                                                  | Respuesta                                          |
+| -------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| `/v1/ingest`   | `{ device?, events: PulsoEvent[] }` (≤ 200, ≤ 1 MB)     | `{ accepted, rejected }`                           |
+| `/v1/flags`    | `{ context, etag? }`                                    | `{ flags, etag }` o `{ notModified: true }`        |
+| `/v1/feedback` | `{ id, kind, message, … }`                              | `{ id }` o `422 { message }`                       |
+| `/v1/config`   | GET con `x-pulso-config-key` y `If-None-Match` en caché | 200 `{ version, values }` (solo habilitadas) o 304 |
+
+`/v1/config` es el único GET: no lleva `?key=` en la query y se autentica con la cabecera de la clave de
+config de la app y el entorno, así que el navegador hace preflight CORS y el servidor debe aceptar `OPTIONS`
+con esas dos cabeceras. Un 304 mantiene la instantánea en caché; un 200 siempre la reemplaza. Un rollback
+publica una `version` nueva y mayor; una menor significa que el servidor se restauró de una copia de seguridad.
 
 Los eventos llevan un `id` único: los reintentos no duplican. Un 2xx que no sea JSON (un portal
 cautivo, por ejemplo) se trata como fallo de red.

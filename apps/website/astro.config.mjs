@@ -29,6 +29,9 @@ export default defineConfig({
           items: [
             "docs/reference/integrations",
             "docs/reference/sdk",
+            "docs/reference/remote-config-sdk",
+            "docs/reference/remote-config",
+            "docs/reference/remote-config-flutter",
             "docs/platforms",
             "docs/reference/deployment-context",
             "docs/reference/release-registry",

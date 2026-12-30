@@ -1,0 +1,8 @@
+{
+  "values": {
+    "paywall_title": { "value": "Pro" },
+    "beta": { "enabled": true }
+  },
+  "message": "Launch",
+  "expectedVersion": 2
+}
